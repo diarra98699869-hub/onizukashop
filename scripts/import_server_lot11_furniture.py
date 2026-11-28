@@ -299,6 +299,50 @@ def main():
                 ("products/commode-2p-acajou-interieur.webp", "Commode 2 portes acajou vue intérieure 5 étagères chaussures"),
             ]
         },
+        # 9. Canapé-lit convertible 2 places
+        {
+            'sku': "CAN-LIT-CONV-219",
+            'name': "Canapé-Lit Convertible 2 Places XINYI STAR Dépliable sur Roulettes avec Coussins",
+            'slug': "canape-lit-convertible-2-places-depliable-xinyi-star-219k",
+            'category': cat_salons,
+            'price': 219000,
+            'description': (
+                "Canapé-lit convertible 2 places escamotable nouvelle génération signé XINYI STAR. Se transforme en un instant "
+                "en un véritable lit deux personnes confortable grâce à son mécanisme télescopique assisté monté sur roulettes "
+                "silencieuses. Structure métallique renforcée blanche avec accoudoirs rembourrés, matelas en mousse haute densité "
+                "résiliente et revêtement en tissu lin chiné gris anthracite respirant et résistant à l'usure. Livré complet avec "
+                "2 coussins décoratifs déhoussables assortis. Idéal pour optimiser l'espace dans un studio, un salon ou une chambre d'amis à Bamako."
+            ),
+            'short_description': "Canapé-lit 2 places convertible télescopique sur roulettes XINYI STAR avec coussins inclus.",
+            'is_featured': True,
+            'images': [
+                ("products/canape-lit-convertible-2p-xinyi-star-gris.webp", "Canapé lit convertible 2 places XINYI STAR dépliable gris anthracite"),
+            ]
+        },
+        # 10. Commode meuble de rangement 2 portes
+        {
+            'sku': "CMD-2P-90K",
+            'name': "Meuble Commode de Rangement & Meuble à Chaussures 2 Portes & 2 Tiroirs (5 Niveaux)",
+            'slug': "meuble-commode-rangement-2-portes-2-tiroirs-5-etageres-90k",
+            'category': cat_commodes,
+            'price': 90000,
+            'description': (
+                "Meuble commode bahut d'entrée et de chambre polyvalent 2 grandes portes battantes et 2 tiroirs "
+                "supérieurs indépendants pour clés et petits accessoires. Agencement intérieur optimisé comprenant "
+                "5 larges niveaux d'étagères amovibles, offrant une capacité de rangement idéale pour chaussures, linge, "
+                "vêtements ou dossiers. Disponible en deux superbes déclinaisons de finitions : "
+                "Modèle Chêne Clair & Liserés Dorés avec piètement fuselé contemporain noir, ou Modèle Bois Acajou Royal "
+                "avec miroir biseauté intégré sur la porte gauche et médaillon décoratif ouvragé."
+            ),
+            'short_description': "Commode de rangement 2 portes, 2 tiroirs et 5 étagères intérieures chêne doré ou acajou miroir.",
+            'is_featured': False,
+            'images': [
+                ("products/commode-2p-chene-or-ferme.webp", "Commode de rangement 2 portes chêne clair et liserés dorés"),
+                ("products/commode-2p-chene-or-interieur.webp", "Commode de rangement 2 portes chêne intérieur ouvert 5 étagères"),
+                ("products/commode-2p-acajou-miroir-ferme.webp", "Commode de rangement 2 portes acajou avec miroir et médaillon"),
+                ("products/commode-2p-acajou-interieur.webp", "Commode 2 portes acajou vue intérieure 5 étagères chaussures"),
+            ]
+        },
     ]
 
     for p_info in catalog:
