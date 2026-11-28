@@ -16,6 +16,19 @@ Site e-commerce ultra-premium pour electronique (frigos, clims, TV, 1000+ produi
 
 ---
 
+## Règles Commerciales & Prix (TRÈS IMPORTANT)
+
+1. **Pas de fausse réduction / promo automatique** :
+   - Par défaut, TOUJOURS enregistrer le prix donné par le client comme prix normal net : `price = prix_donné` et `sale_price = None`.
+   - **AUCUN prix barré ni badge de pourcentage de réduction (-10%, -15%, etc.)** ne doit être inventé ou appliqué d'office.
+2. **Effet Marketing sur demande expresse uniquement** :
+   - Mettre une promotion (prix barré supérieur + prix promo réel) **UNIQUEMENT et STRICTEMENT** si le client le demande expressément (ex: *"fais effet marketing"*, *"mets une promo"*, ou s'il donne lui-même un ancien prix et un prix promo).
+   - En dehors de cette demande expresse, tous les produits sont affichés à leur prix unique net.
+3. **Monnaie & Format** :
+   - Toujours en FCFA entiers sans décimales.
+
+---
+
 ## Stack technique
 
 | Composant | Choix | Version |
