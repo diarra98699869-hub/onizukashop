@@ -3,6 +3,7 @@ from django.urls import reverse
 from shop.models import Product, Category
 
 class ProductSitemap(Sitemap):
+    protocol = 'https'
     changefreq = "daily"
     priority = 0.9
 
@@ -17,6 +18,7 @@ class ProductSitemap(Sitemap):
 
 
 class CategorySitemap(Sitemap):
+    protocol = 'https'
     changefreq = "weekly"
     priority = 0.8
 
@@ -28,6 +30,7 @@ class CategorySitemap(Sitemap):
 
 
 class StaticViewSitemap(Sitemap):
+    protocol = 'https'
     changefreq = "weekly"
     priority = 0.7
 

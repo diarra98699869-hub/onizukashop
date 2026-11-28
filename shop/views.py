@@ -1233,6 +1233,8 @@ self.addEventListener('fetch', (event) => {
 
 def robots_txt(request):
     """Génère le fichier robots.txt conforme aux exigences Google Search Console & Bing"""
+    host = request.get_host().split(':')[0]
+    scheme = "https" if ("onizukashop.com" in host or request.is_secure()) else request.scheme
     lines = [
         "User-agent: *",
         "Allow: /",
@@ -1242,7 +1244,7 @@ def robots_txt(request):
         "Disallow: /panier/checkout/",
         "Disallow: /paiement/",
         "",
-        f"Sitemap: {request.scheme}://{request.get_host()}/sitemap.xml",
+        f"Sitemap: {scheme}://{host}/sitemap.xml",
     ]
     return HttpResponse("\n".join(lines), content_type='text/plain; charset=utf-8')
 
