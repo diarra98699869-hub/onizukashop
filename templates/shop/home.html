@@ -102,8 +102,21 @@
       @touchstart.passive="onTouchStart($event)"
       @touchend.passive="onTouchEnd($event)"
     >
-      <div class="absolute -top-16 -right-12 w-56 h-56 rounded-full bg-amber-400/15 blur-3xl pointer-events-none"></div>
-      <div class="absolute -bottom-16 -left-12 w-44 h-44 rounded-full bg-amber-500/10 blur-2xl pointer-events-none"></div>
+      <!-- Affiche Pub Pro en Arrière-Plan avec Flou Artistique & Dégradé Protecteur -->
+      <div class="absolute inset-0 z-0 pointer-events-none overflow-hidden select-none">
+        <img
+          src="{% static 'images/hero_ad_backdrop.jpg' %}"
+          alt="Onizuka Shop Showroom"
+          aria-hidden="true"
+          class="w-full h-full object-cover object-center scale-105 filter blur-[4px] sm:blur-[6px] opacity-45 brightness-[0.82] contrast-110"
+        >
+        <!-- Voiles Dégradés de Protection : lisibilité 100% nette du texte blanc, des badges et des boutons dorés -->
+        <div class="absolute inset-0 bg-gradient-to-r from-[#0b0d12]/95 via-[#0b0d12]/80 to-[#0b0d12]/30"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-[#0b0d12]/90 via-transparent to-[#0b0d12]/20"></div>
+      </div>
+
+      <div class="absolute -top-16 -right-12 w-56 h-56 rounded-full bg-amber-400/20 blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-16 -left-12 w-44 h-44 rounded-full bg-amber-500/15 blur-2xl pointer-events-none"></div>
 
       {% if hero_products %}
         {% for hp in hero_products %}
@@ -111,7 +124,7 @@
           x-show="active === {{ forloop.counter0 }}"
           {% if not forloop.first %}x-cloak{% endif %}
           x-transition.opacity.duration.250ms
-          class="absolute inset-0 px-3.5 pt-3.5 pb-8 sm:p-6 flex items-center justify-between gap-2.5 sm:gap-5"
+          class="absolute inset-0 px-3.5 pt-3.5 pb-8 sm:p-6 flex items-center justify-between gap-2.5 sm:gap-5 z-10"
         >
           <!-- Texte, Prix Choc & Boutons à Gauche -->
           <div class="w-[57%] sm:w-[59%] flex flex-col justify-between h-full z-10">

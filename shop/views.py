@@ -5,6 +5,7 @@ homepage, catalog, product_detail, search, category
 
 from django.shortcuts import render, get_object_or_404, redirect
 from django.core.paginator import Paginator
+from django.core.cache import cache
 from django.db.models import Q, Avg, Count, Min, Max
 from django.http import JsonResponse, HttpResponse, Http404
 from django.contrib import messages
@@ -162,32 +163,35 @@ def home(request):
         from collections import defaultdict
         from itertools import zip_longest
 
-        all_active_meta = list(Product.objects.filter(is_active=True).values_list(
-            'id', 'category__slug', 'category__parent__slug', 'is_featured', 'created_at'
-        ).order_by('-is_featured', '-created_at'))
+        interleaved_ids = cache.get('home_interleaved_ids')
+        if interleaved_ids is None:
+            all_active_meta = list(Product.objects.filter(is_active=True).values_list(
+                'id', 'category__slug', 'category__parent__slug', 'is_featured', 'created_at'
+            ).order_by('-is_featured', '-created_at'))
 
-        by_family = defaultdict(list)
-        for pid, c_slug, p_slug, is_feat, c_date in all_active_meta:
-            fam = c_slug
-            if 'clim' in c_slug or (p_slug and 'clim' in p_slug):
-                fam = 'climatiseurs'
-            elif 'coffre' in c_slug or 'horizontal' in c_slug:
-                fam = 'congelateurs_coffres'
-            elif 'vertical' in c_slug or 'verticaux' in c_slug:
-                fam = 'congelateurs_verticaux'
-            elif 'vitrine' in c_slug:
-                fam = 'vitrines'
-            elif 'tele' in c_slug or 'tv' in c_slug:
-                fam = 'televiseurs'
-            elif 'meuble' in c_slug or 'armoire' in c_slug:
-                fam = 'meubles_armoires'
-            by_family[fam].append(pid)
+            by_family = defaultdict(list)
+            for pid, c_slug, p_slug, is_feat, c_date in all_active_meta:
+                fam = c_slug
+                if 'clim' in c_slug or (p_slug and 'clim' in p_slug):
+                    fam = 'climatiseurs'
+                elif 'coffre' in c_slug or 'horizontal' in c_slug:
+                    fam = 'congelateurs_coffres'
+                elif 'vertical' in c_slug or 'verticaux' in c_slug:
+                    fam = 'congelateurs_verticaux'
+                elif 'vitrine' in c_slug:
+                    fam = 'vitrines'
+                elif 'tele' in c_slug or 'tv' in c_slug:
+                    fam = 'televiseurs'
+                elif 'meuble' in c_slug or 'armoire' in c_slug:
+                    fam = 'meubles_armoires'
+                by_family[fam].append(pid)
 
-        interleaved_ids = []
-        for pids in zip_longest(*by_family.values()):
-            for pid in pids:
-                if pid is not None:
-                    interleaved_ids.append(pid)
+            interleaved_ids = []
+            for pids in zip_longest(*by_family.values()):
+                for pid in pids:
+                    if pid is not None:
+                        interleaved_ids.append(pid)
+            cache.set('home_interleaved_ids', interleaved_ids, 600)
 
         if interleaved_ids:
             preserved_order = Case(*[When(pk=pk, then=pos) for pos, pk in enumerate(interleaved_ids)])
@@ -207,104 +211,127 @@ def home(request):
             'append_mode': append_mode,
         })
 
-    # Produits phares pour le Slider Hero compact (1 produit vedette par famille/rayon pour un panaché pro)
-    hero_candidates = list(Product.objects.filter(
-        in_stock_q, price__gt=0, images__isnull=False
-    ).select_related('brand', 'category').prefetch_related('images').distinct().order_by('-is_featured', '-created_at')[:60])
-    hero_products = []
-    seen_families = set()
-    for hp in hero_candidates:
-        fam_key = hp.category_id or hp.brand_id
-        if fam_key not in seen_families:
-            seen_families.add(fam_key)
-            hero_products.append(hp)
-        if len(hero_products) >= 5:
-            break
-    if len(hero_products) < 5:
-        seen_brands = {hp.brand_id for hp in hero_products if hp.brand_id}
+    # Sections d'accueil mises en cache 10 min (élimine ~15 requêtes SQL par visiteur)
+    cached_sections = cache.get('home_cached_sections')
+    if cached_sections is None:
+        hero_candidates = list(Product.objects.filter(
+            in_stock_q, price__gt=0, images__isnull=False
+        ).select_related('brand', 'category').prefetch_related('images').distinct().order_by('-is_featured', '-created_at')[:60])
+        hero_products = []
+        seen_families = set()
         for hp in hero_candidates:
-            if hp not in hero_products and (hp.brand_id not in seen_brands or len(hero_products) < 5):
-                seen_brands.add(hp.brand_id)
+            fam_key = hp.category_id or hp.brand_id
+            if fam_key not in seen_families:
+                seen_families.add(fam_key)
                 hero_products.append(hp)
             if len(hero_products) >= 5:
                 break
+        if len(hero_products) < 5:
+            seen_brands = {hp.brand_id for hp in hero_products if hp.brand_id}
+            for hp in hero_candidates:
+                if hp not in hero_products and (hp.brand_id not in seen_brands or len(hero_products) < 5):
+                    seen_brands.add(hp.brand_id)
+                    hero_products.append(hp)
+                if len(hero_products) >= 5:
+                    break
 
-    # Offres Flash / SuperDeals (produits remisés en priorité, complétés par un panaché multi-rayons)
-    sale_products = list(Product.objects.filter(
-        in_stock_q, sale_price__isnull=False
-    ).select_related('brand', 'category').prefetch_related('images').order_by('-created_at')[:10])
+        # Offres Flash / SuperDeals (produits remisés en priorité, complétés par un panaché multi-rayons)
+        sale_products = list(Product.objects.filter(
+            in_stock_q, sale_price__isnull=False
+        ).select_related('brand', 'category').prefetch_related('images').order_by('-created_at')[:10])
 
-    featured_products = list(Product.objects.filter(
-        in_stock_q, is_featured=True
-    ).select_related('brand', 'category').prefetch_related('images').order_by('-created_at')[:12])
+        featured_products = list(Product.objects.filter(
+            in_stock_q, is_featured=True
+        ).select_related('brand', 'category').prefetch_related('images').order_by('-created_at')[:12])
 
-    new_products = list(Product.objects.filter(
-        in_stock_q
-    ).select_related('brand', 'category').prefetch_related('images').order_by('-created_at')[:10])
+        new_products = list(Product.objects.filter(
+            in_stock_q
+        ).select_related('brand', 'category').prefetch_related('images').order_by('-created_at')[:10])
 
-    # Pool diversifié (1 par catégorie à tour de rôle) pour éviter d'aligner 5 produits identiques
-    diverse_pool = []
-    pool_by_cat = defaultdict(list)
-    for cand in hero_candidates:
-        pool_by_cat[cand.category_id].append(cand)
-    for group in zip_longest(*pool_by_cat.values()):
-        for item in group:
-            if item is not None:
-                diverse_pool.append(item)
+        # Pool diversifié (1 par catégorie à tour de rôle) pour éviter d'aligner 5 produits identiques
+        diverse_pool = []
+        pool_by_cat = defaultdict(list)
+        for cand in hero_candidates:
+            pool_by_cat[cand.category_id].append(cand)
+        for group in zip_longest(*pool_by_cat.values()):
+            for item in group:
+                if item is not None:
+                    diverse_pool.append(item)
 
-    def fill_up_to(items, target):
-        if len(items) >= target:
-            return items[:target]
-        seen = {p.id for p in items}
-        extras = [p for p in diverse_pool if p.id not in seen]
-        if len(items) + len(extras) < target:
-            more = list(Product.objects.filter(in_stock_q).exclude(
-                id__in=seen | {p.id for p in extras}
-            ).select_related('brand', 'category').prefetch_related('images')[:target])
-            extras.extend(more)
-        return (items + extras)[:target]
+        def fill_up_to(items, target):
+            if len(items) >= target:
+                return items[:target]
+            seen = {p.id for p in items}
+            extras = [p for p in diverse_pool if p.id not in seen]
+            if len(items) + len(extras) < target:
+                more = list(Product.objects.filter(in_stock_q).exclude(
+                    id__in=seen | {p.id for p in extras}
+                ).select_related('brand', 'category').prefetch_related('images')[:target])
+                extras.extend(more)
+            return (items + extras)[:target]
 
-    sale_products = fill_up_to(sale_products, 6)
-    featured_products = fill_up_to(featured_products[:3], 6)
-    new_products = fill_up_to(new_products[:3], 6)
+        sale_products = fill_up_to(sale_products, 6)
+        featured_products = fill_up_to(featured_products[:3], 6)
+        new_products = fill_up_to(new_products[:3], 6)
 
-    # Catégories actives réelles pour la colonne latérale et les onglets (avec compteur produits exact)
-    root_categories = list(Category.objects.filter(
-        is_active=True, products__is_active=True
-    ).annotate(
-        active_count=Count('products', filter=Q(products__is_active=True), distinct=True)
-    ).order_by('order', 'name'))
+        # Catégories actives réelles pour la colonne latérale et les onglets (avec compteur produits exact)
+        root_categories = list(Category.objects.filter(
+            is_active=True, products__is_active=True
+        ).annotate(
+            active_count=Count('products', filter=Q(products__is_active=True), distinct=True)
+        ).order_by('order', 'name'))
 
-    # Associer une image représentative et le compteur à chaque catégorie en 1 passe légère
-    cat_ids = [c.id for c in root_categories]
-    sample_products = list(Product.objects.filter(
-        is_active=True, category_id__in=cat_ids, images__isnull=False
-    ).prefetch_related('images').order_by('-is_featured', '-created_at'))
-    cat_thumb_map = {}
-    for sp in sample_products:
-        if sp.category_id not in cat_thumb_map and sp.primary_image:
-            try:
-                cat_thumb_map[sp.category_id] = sp.primary_image.thumbnail.url
-            except Exception:
-                cat_thumb_map[sp.category_id] = sp.primary_image.image.url
+        # Associer une image représentative et le compteur à chaque catégorie en 1 passe légère
+        cat_ids = [c.id for c in root_categories]
+        sample_products = list(Product.objects.filter(
+            is_active=True, category_id__in=cat_ids, images__isnull=False
+        ).prefetch_related('images').order_by('-is_featured', '-created_at'))
+        cat_thumb_map = {}
+        for sp in sample_products:
+            if sp.category_id not in cat_thumb_map and sp.primary_image:
+                try:
+                    cat_thumb_map[sp.category_id] = sp.primary_image.thumbnail.url
+                except Exception:
+                    cat_thumb_map[sp.category_id] = sp.primary_image.image.url
 
-    for cat in root_categories:
-        if cat.image:
-            cat.thumb_url = cat.image.url
-        else:
-            cat.thumb_url = cat_thumb_map.get(cat.id, '')
+        for cat in root_categories:
+            if cat.image:
+                cat.thumb_url = cat.image.url
+            else:
+                cat.thumb_url = cat_thumb_map.get(cat.id, '')
 
-    brands = list(Brand.objects.filter(is_active=True, products__is_active=True).distinct().order_by('name')[:16])
-    total_active_products = Product.objects.filter(is_active=True).count()
+        brands = list(Brand.objects.filter(is_active=True, products__is_active=True).distinct().order_by('name')[:16])
+        total_active_products = Product.objects.filter(is_active=True).count()
 
-    # Produits avec démonstration vidéo
-    video_products = list(
-        Product.objects.filter(is_active=True)
-        .filter(Q(video_file__isnull=False) & ~Q(video_file='') | ~Q(video_url=''))
-        .select_related('brand', 'category')
-        .prefetch_related('images')
-        .order_by('-is_featured', '-created_at')[:8]
-    )
+        # Produits avec démonstration vidéo
+        video_products = list(
+            Product.objects.filter(is_active=True)
+            .filter(Q(video_file__isnull=False) & ~Q(video_file='') | ~Q(video_url=''))
+            .select_related('brand', 'category')
+            .prefetch_related('images')
+            .order_by('-is_featured', '-created_at')[:8]
+        )
+
+        cached_sections = {
+            'hero_products': hero_products,
+            'featured_products': featured_products,
+            'new_products': new_products,
+            'sale_products': sale_products,
+            'video_products': video_products,
+            'root_categories': root_categories,
+            'brands': brands,
+            'total_active_products': total_active_products,
+        }
+        cache.set('home_cached_sections', cached_sections, 600)
+
+    hero_products = cached_sections['hero_products']
+    featured_products = cached_sections['featured_products']
+    new_products = cached_sections['new_products']
+    sale_products = cached_sections['sale_products']
+    video_products = cached_sections['video_products']
+    root_categories = cached_sections['root_categories']
+    brands = cached_sections['brands']
+    total_active_products = cached_sections['total_active_products']
 
     # Produits vus récemment (session)
     recent_ids = [int(pid) for pid in (request.session.get('recently_viewed') or []) if str(pid).isdigit()][:8]

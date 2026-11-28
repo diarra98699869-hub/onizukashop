@@ -359,29 +359,29 @@ def collect_forensic_summary(request, attack_type, details="", severity="high", 
 
 
 def is_ip_blocked(ip):
-    """Vérifie en mémoire cache (ultra-rapide) puis en BDD si une IP est bannie."""
+    """Vérifie en mémoire cache O(1) sans aucune requête SQL si une IP est bannie."""
     if not ip or ip in ('Inconnue',):
         return False
 
-    cache_key = f"sec_blocked_ip_{ip}"
-    cached = cache.get(cache_key)
-    if cached is not None:
-        return bool(cached)
+    if ip in LOCAL_SAFE_IPS:
+        return False
 
-    try:
-        from backoffice.models import BlockedIP
-        ban = BlockedIP.objects.filter(ip_address=ip, is_active=True).first()
-        if ban:
-            if ban.is_currently_blocked:
-                cache.set(cache_key, True, timeout=300)
-                return True
-            else:
-                # Le bannissement temporaire a expiré : lever proprement
-                ban.is_active = False
-                ban.save(update_fields=['is_active', 'updated_at'])
-        cache.set(cache_key, False, timeout=120)
-    except Exception:
-        pass
+    # Cache global du set d'IPs actives bannies (évite 1 requête SQL sur 100% du trafic)
+    active_banned_set = cache.get('sec_active_banned_ips_set')
+    if active_banned_set is None:
+        try:
+            from backoffice.models import BlockedIP
+            # Filtrer les bannissements actifs
+            active_banned_set = set(
+                BlockedIP.objects.filter(is_active=True).values_list('ip_address', flat=True)
+            )
+            cache.set('sec_active_banned_ips_set', active_banned_set, timeout=600)
+        except Exception:
+            active_banned_set = set()
+
+    if ip in active_banned_set:
+        return True
+
     return False
 
 
@@ -426,6 +426,7 @@ def register_strike_and_maybe_autoban(ip, reason, user_agent="", force_ban=False
             ban.save()
 
         cache.set(f"sec_blocked_ip_{ip}", True, timeout=hours * 3600)
+        cache.delete('sec_active_banned_ips_set')
         logger.error(f"[SECURITY AUTO-BAN] IP {ip} bannie automatiquement pour {hours}h : {reason}")
         return True
     except Exception as e:
