@@ -57,9 +57,13 @@ def main():
     if not cat_coiffeuses:
         cat_coiffeuses = get_or_create_cat('coiffeuses-miroirs', 'Coiffeuses & Miroirs', parent=parent_meuble, order=4)
 
+    cat_commodes = Category.objects.filter(slug__in=['buffets-commodes', 'armoires-dressings']).first()
+    if not cat_commodes:
+        cat_commodes = get_or_create_cat('buffets-commodes', 'Buffets & Commodes', parent=parent_meuble, order=5)
+
     cat_chambre = Category.objects.filter(slug__in=['chambre-a-coucher', 'matelas-literie']).first()
     if not cat_chambre:
-        cat_chambre = get_or_create_cat('chambre-a-coucher', 'Chambre à Coucher', parent=parent_meuble, order=5)
+        cat_chambre = get_or_create_cat('chambre-a-coucher', 'Chambre à Coucher', parent=parent_meuble, order=6)
 
     catalog = [
         # 1. Mini salon 4 places
@@ -269,6 +273,30 @@ def main():
             'is_featured': True,
             'images': [
                 ("products/canape-lit-convertible-2p-xinyi-star-gris.webp", "Canapé lit convertible 2 places XINYI STAR dépliable gris anthracite"),
+            ]
+        },
+        # 10. Commode meuble de rangement 2 portes
+        {
+            'sku': "CMD-2P-90K",
+            'name': "Meuble Commode de Rangement & Meuble à Chaussures 2 Portes & 2 Tiroirs (5 Niveaux)",
+            'slug': "meuble-commode-rangement-2-portes-2-tiroirs-5-etageres-90k",
+            'category': cat_commodes,
+            'price': 90000,
+            'description': (
+                "Meuble commode bahut d'entrée et de chambre polyvalent 2 grandes portes battantes et 2 tiroirs "
+                "supérieurs indépendants pour clés et petits accessoires. Agencement intérieur optimisé comprenant "
+                "5 larges niveaux d'étagères amovibles, offrant une capacité de rangement idéale pour chaussures, linge, "
+                "vêtements ou dossiers. Disponible en deux superbes déclinaisons de finitions : "
+                "Modèle Chêne Clair & Liserés Dorés avec piètement fuselé contemporain noir, ou Modèle Bois Acajou Royal "
+                "avec miroir biseauté intégré sur la porte gauche et médaillon décoratif ouvragé."
+            ),
+            'short_description': "Commode de rangement 2 portes, 2 tiroirs et 5 étagères intérieures chêne doré ou acajou miroir.",
+            'is_featured': False,
+            'images': [
+                ("products/commode-2p-chene-or-ferme.webp", "Commode de rangement 2 portes chêne clair et liserés dorés"),
+                ("products/commode-2p-chene-or-interieur.webp", "Commode de rangement 2 portes chêne intérieur ouvert 5 étagères"),
+                ("products/commode-2p-acajou-miroir-ferme.webp", "Commode de rangement 2 portes acajou avec miroir et médaillon"),
+                ("products/commode-2p-acajou-interieur.webp", "Commode 2 portes acajou vue intérieure 5 étagères chaussures"),
             ]
         },
     ]
