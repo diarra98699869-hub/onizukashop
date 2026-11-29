@@ -603,7 +603,7 @@
 
     <!-- 3. ONGLETS DE RAYONS DYNAMIQUES GLISSANTS (STYLE ALIBABA MOBILE & DESKTOP) -->
     <div class="bg-[#15171e] border-t border-white/[0.07]">
-      <div class="max-w-[1400px] mx-auto px-2.5 sm:px-4 xl:px-6 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-1.5 text-xs select-none">
+      <div id="header-category-nav" class="max-w-[1400px] mx-auto px-2.5 sm:px-4 xl:px-6 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-1.5 text-xs select-none">
 
         <button
           type="button"
@@ -1333,6 +1333,21 @@
         }
         if (doc.title) document.title = doc.title;
         curShell.replaceWith(newShell);
+
+        // Synchroniser le ruban des rayons / catégories dans l'en-tête
+        const newCatNav = doc.getElementById('header-category-nav');
+        const curCatNav = document.getElementById('header-category-nav');
+        if (newCatNav && curCatNav) {
+          curCatNav.replaceWith(newCatNav);
+        }
+
+        // Synchroniser la barre de navigation mobile du bas
+        const newBottomNav = doc.querySelector('.app-bottom-bar');
+        const curBottomNav = document.querySelector('.app-bottom-bar');
+        if (newBottomNav && curBottomNav) {
+          curBottomNav.replaceWith(newBottomNav);
+        }
+
         // Ré-activer HTMX & scripts inline éventuels dans le nouveau #app-shell
         if (window.htmx) window.htmx.process(newShell);
         newShell.querySelectorAll('script').forEach(oldScript => {
@@ -1352,8 +1367,44 @@
           window.scrollTo({ top: 0, behavior: 'instant' });
         }
         window.dispatchEvent(new CustomEvent('app-navigated'));
+        syncHeaderCategoryActiveState(href);
         finishBar();
       }
+
+      function syncHeaderCategoryActiveState(url) {
+        const nav = document.getElementById('header-category-nav');
+        if (!nav) return;
+        const targetUrl = url ? new URL(url, window.location.origin) : window.location;
+        const targetPath = targetUrl.pathname;
+        const isPromo = targetUrl.search.includes('en_promo=true');
+
+        nav.querySelectorAll('a[href]').forEach(a => {
+          const aUrl = new URL(a.href, window.location.origin);
+          const aIsPromo = aUrl.search.includes('en_promo=true');
+          
+          let active = false;
+          if (aIsPromo) {
+            active = isPromo;
+          } else if (!isPromo && aUrl.pathname === targetPath) {
+            active = true;
+          }
+          
+          if (active) {
+            a.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-white/10');
+            a.classList.add('bg-white/15', 'text-amber-300', 'font-bold');
+            try {
+              a.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            } catch (e) {}
+          } else if (!aIsPromo) {
+            a.classList.remove('bg-white/15', 'text-amber-300', 'font-bold');
+            a.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-white/10');
+          }
+        });
+      }
+
+      window.addEventListener('app-navigated', () => syncHeaderCategoryActiveState());
+      document.addEventListener('htmx:afterSettle', () => syncHeaderCategoryActiveState());
+      window.addEventListener('popstate', () => syncHeaderCategoryActiveState());
 
       document.addEventListener('click', function(e) {
         if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

@@ -331,7 +331,7 @@ Son panneau de commande mécanique à deux molettes rotatives offre une simplici
         {
             'sku': 'VENT-RECH-SMART-16P-STV673',
             'name': 'Ventilateur Rechargeable 16 Pouces Smart Technology STV-673 - Batterie, Veilleuse LED & Port USB',
-            'category_slug': 'climatiseurs',
+            'category_slug': 'climatisation',
             'brand_slug': 'smart-technology',
             'price': 25000,
             'sale_price': None,
