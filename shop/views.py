@@ -495,8 +495,8 @@ def catalog(request):
         'total_count': products_filtered.count(),
         'sort': sort,
         'append_mode': request.GET.get('append') == '1',
-        'page_title': 'Boutique Complète • Électroménager, Meubles & Déco - Onizuka Shop',
-        'meta_description': 'Parcourez tous nos rayons : électroménager, meubles, salons, décoration et électronique à Bamako.',
+        'page_title': 'Boutique Électroménager & Meubles à Bamako | ONIZUKA SHOP',
+        'meta_description': 'Boutique officielle au Grand Marché de Bamako (Dibidani). Climatiseurs, réfrigérateurs, Smart TV et meubles avec garantie et livraison rapide.',
     }
 
     if request.htmx:
@@ -558,8 +558,8 @@ def category_detail(request, slug):
         'sort': sort,
         'append_mode': request.GET.get('append') == '1',
         'breadcrumbs': list(category.get_ancestors(include_self=True)),
-        'page_title': f'{category.name} - Onizuka Shop Bamako',
-        'meta_description': category.meta_description or f'Découvrez notre rayon {category.name} au Grand Marché de Bamako.',
+        'page_title': category.meta_title or f'{category.name} à Bamako | ONIZUKA SHOP',
+        'meta_description': category.meta_description or f'Découvrez notre rayon {category.name} au Grand Marché de Bamako (Dibidani). Garantie officielle et livraison rapide.',
     }
 
     if request.htmx:
