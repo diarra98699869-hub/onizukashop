@@ -659,7 +659,7 @@
         {% endif %}
         {% for key, val in product.specifications.items %}
         <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs">
-          <span class="text-slate-500 font-medium">{{ key }}</span>
+          <span class="text-slate-500 font-medium">{% if 'spec_' in key or key == 'spec' %}Caractéristique{% else %}{{ key }}{% endif %}</span>
           <span class="text-slate-900 font-bold text-right ml-2">{{ val }}</span>
         </div>
         {% endfor %}
