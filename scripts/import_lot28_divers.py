@@ -217,10 +217,51 @@ ITEMS = [
             'micro-ondes-sharp-20l-digital-miroir.webp',
         ]
     },
+    # 6. Bureau d'Accueil / Workstation Cloisonné 140cm
+    {
+        'data': {
+            'name': "Bureau d'Accueil & Poste Opérateur 140cm avec Cloisons Vitrées & Caisson Tiroirs (Box Workstation)",
+            'sku': 'BUR-ACCUEIL-140CM-CLOISON',
+            'category_slug': 'bureaux-salons-attente',
+            'brand_slug': 'mobilier-onizouka',
+            'price': 185000,
+            'sale_price': None,
+            'stock': 8,
+            'is_featured': True,
+            'is_new': True,
+            'short_description': "Poste de travail individuel / bureau d'accueil 140cm en box avec cloisons de séparation mi-hauteur vitrées dépolies, plan de travail spacieux et caisson 3 tiroirs.",
+            'description': """<h3>Poste de Travail Professionnel & Bureau d'Accueil 140 cm en Box Cloisonné</h3>
+<p>Conçu pour offrir une confidentialité optimale, un confort de travail moderne et une organisation impeccable, ce <strong>bureau d'accueil et poste de travail opérateur 140 cm</strong> est parfait pour les réceptions, secrétariats, call-centers, banques et entreprises modernes.</p>
+<h4>Caractéristiques & Avantages Professionnels :</h4>
+<ul>
+    <li><strong>Cloisons de Séparation Mi-Hauteur :</strong> Structure robuste en aluminium avec panneaux bois et vitrage supérieur dépoli à rayures translucides assurant intimité et luminosité naturelle.</li>
+    <li><strong>Grand Plan de Travail 140 cm :</strong> Espace généreux pour grand écran d'ordinateur, clavier, sous-main, dossiers et téléphone professionnel.</li>
+    <li><strong>Caisson Latéral Sécurisé Inclus :</strong> Caisson mobile ou fixe à 2 ou 3 tiroirs coulissants avec serrure à clé pour conserver vos documents confidentiels.</li>
+    <li><strong>Passage de Câbles Intégré :</strong> Trappes passe-câbles prévues pour dissimuler l'alimentation des ordinateurs et chargeurs sans encombrement.</li>
+    <li><strong>Finitions Élégantes au Choix :</strong> Disponible en Bois Chêne & cadre Blanc épuré, Noyer foncé & Anthracite prestige, ou Blanc & Liseré Bleu dynamique.</li>
+</ul>""",
+            'specifications': {
+                'Type': 'Bureau d\'accueil / Poste de travail individuel cloisonné (Workstation)',
+                'Dimensions plan de travail': '140 cm (Largeur) x 70 cm (Profondeur)',
+                'Hauteur totale cloisons': '115 cm à 120 cm (isolation phonique et visuelle idéale)',
+                'Structure': 'Aluminium laqué haute résistance + Panneaux bois mélaminé haute densité',
+                'Vitrage': 'Verre dépoli sécurisé semi-opaque anti-reflets',
+                'Rangement': 'Caisson intégré / mobile à tiroirs avec serrure à clé',
+                'Finitions disponibles': 'Chêne miel / Blanc, Noyer foncé / Gris anthracite, Blanc / Bleu',
+                'Gestion câbles': 'Obturateurs passe-câbles sur le plateau',
+                'Garantie': '1 an certifié Onizouka Shop',
+            }
+        },
+        'images': [
+            'bureau-accueil-cloison-140cm-bois-blanc.webp',
+            'bureau-accueil-cloison-140cm-noyer-gris.webp',
+            'bureau-accueil-cloison-140cm-blanc-bleu.webp',
+        ]
+    },
 ]
 
 def main():
-    print("=== DÉBUT IMPORT LOT 28 (5 PRODUITS) ===")
+    print("=== DÉBUT IMPORT LOT 28 (6 PRODUITS) ===")
     media_dir = os.path.join(settings.MEDIA_ROOT, 'products')
     os.makedirs(media_dir, exist_ok=True)
 
