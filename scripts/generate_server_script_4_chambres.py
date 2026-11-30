@@ -41,7 +41,7 @@ for sku in skus:
     products_data.append({
         "sku": p.sku,
         "name": p.name,
-        "price": p.price,
+        "price": int(p.price),
         "video_rel": p.video_file.name if p.video_file else "",
         "short_description": p.short_description,
         "description": p.description,
@@ -53,6 +53,7 @@ server_code = f'''# Auto-generated script to deploy the 4 complete bedroom model
 import os
 import sys
 import base64
+from decimal import Decimal
 import django
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -144,4 +145,4 @@ if __name__ == '__main__':
 out_path = os.path.join(BASE_DIR, 'scripts', 'import_server_4_chambres_videos.py')
 with open(out_path, 'w', encoding='utf-8') as f:
     f.write(server_code)
-print(f"Script serveur généré : {out_path} ({os.path.getsize(out_path)} octets)")
+print(f"Script serveur regénéré : {out_path} ({os.path.getsize(out_path)} octets)")
