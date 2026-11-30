@@ -1,5 +1,5 @@
 {% load humanize %}
-<!-- Liste des Articles du Panier : 100% Mobile-First & Desktop Fluid -->
+<!-- Liste des Articles du Panier : 100% Mobile-First & Desktop Fluid avec HTMX -->
 <div class="space-y-3 sm:space-y-4">
   {% for item in items %}
   <div class="flex gap-3 sm:gap-4 p-3 sm:p-4 rounded-2xl sm:rounded-3xl bg-slate-50/70 hover:bg-white border border-slate-200/80 transition-all duration-200 relative group">
@@ -39,8 +39,15 @@
             </a>
           </div>
 
-          <!-- Bouton Supprimer discret en croix -->
-          <form method="post" action="{% url 'orders:cart_remove' item.pk %}" class="shrink-0">
+          <!-- Bouton Supprimer discret en croix (HTMX) -->
+          <form 
+            method="post" 
+            action="{% url 'orders:cart_remove' item.pk %}"
+            hx-post="{% url 'orders:cart_remove' item.pk %}"
+            hx-target="#cart-container"
+            hx-swap="outerHTML"
+            class="shrink-0"
+          >
             {% csrf_token %}
             <button 
               type="submit" 
@@ -70,8 +77,15 @@
       <!-- 3. Barre Inférieure : Quantité + Sous-total net -->
       <div class="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-slate-200/70">
         
-        <!-- Sélecteur Quantité avec boutons tactiles ergonomiques -->
-        <form method="post" action="{% url 'orders:cart_update' item.pk %}" class="flex items-center border border-slate-200 rounded-xl bg-white shadow-2xs">
+        <!-- Sélecteur Quantité HTMX sans rechargement -->
+        <form 
+          method="post" 
+          action="{% url 'orders:cart_update' item.pk %}"
+          hx-post="{% url 'orders:cart_update' item.pk %}"
+          hx-target="#cart-container"
+          hx-swap="outerHTML"
+          class="flex items-center border border-slate-200 rounded-xl bg-white shadow-2xs"
+        >
           {% csrf_token %}
           <button 
             type="submit" 

@@ -39,43 +39,30 @@ def _compute_delivery_fee(subtotal, delivery_mode='delivery'):
         return 0
 
 
-def cart_detail(request):
-    """Afficher le panier avec calcul de remise éventuelle par code promo et frais de livraison dynamiques"""
-    try:
-        cart = get_or_create_cart(request)
-        items = cart.items.select_related('product', 'product__brand').prefetch_related('product__images')
-
-        coupon = None
-        coupon_id = request.session.get('coupon_id')
-        if coupon_id:
-            try:
-                coupon = Coupon.objects.get(pk=coupon_id, is_active=True)
-                if coupon.expires_at and coupon.expires_at < timezone.now():
-                    coupon = None
-                    del request.session['coupon_id']
-                elif coupon.min_order_amount and cart.get_total() < coupon.min_order_amount:
-                    pass
-            except Coupon.DoesNotExist:
+def _get_cart_context(request, cart):
+    """Calcule et prépare le contexte complet du panier (articles, promo, frais et totaux nets)."""
+    items = list(cart.items.select_related('product', 'product__brand').prefetch_related('product__images'))
+    coupon = None
+    coupon_id = request.session.get('coupon_id')
+    if coupon_id:
+        try:
+            coupon = Coupon.objects.get(pk=coupon_id, is_active=True)
+            if coupon.expires_at and coupon.expires_at < timezone.now():
                 coupon = None
-                if 'coupon_id' in request.session:
-                    del request.session['coupon_id']
+                del request.session['coupon_id']
+            elif coupon.min_order_amount and cart.get_total() < coupon.min_order_amount:
+                pass
+        except Coupon.DoesNotExist:
+            coupon = None
+            if 'coupon_id' in request.session:
+                del request.session['coupon_id']
 
-        subtotal = cart.get_total()
-        discount = coupon.calculate_discount(subtotal) if coupon else 0
-        delivery_fee = _compute_delivery_fee(subtotal) if subtotal > 0 else 0
-        total = max(0, subtotal + delivery_fee - discount)
-    except Exception as e:
-        import logging
-        logging.getLogger(__name__).error(f"Erreur cart_detail: {e}", exc_info=True)
-        cart = None
-        items = []
-        coupon = None
-        subtotal = 0
-        discount = 0
-        delivery_fee = 0
-        total = 0
+    subtotal = cart.get_total()
+    discount = coupon.calculate_discount(subtotal) if coupon else 0
+    delivery_fee = _compute_delivery_fee(subtotal) if subtotal > 0 else 0
+    total = max(0, subtotal + delivery_fee - discount)
 
-    context = {
+    return {
         'cart': cart,
         'items': items,
         'coupon': coupon,
@@ -85,6 +72,26 @@ def cart_detail(request):
         'total': total,
         'page_title': 'Mon panier - Onizuka Shop',
     }
+
+
+def cart_detail(request):
+    """Afficher le panier avec calcul de remise éventuelle par code promo et frais de livraison dynamiques"""
+    try:
+        cart = get_or_create_cart(request)
+        context = _get_cart_context(request, cart)
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).error(f"Erreur cart_detail: {e}", exc_info=True)
+        context = {
+            'cart': None,
+            'items': [],
+            'coupon': None,
+            'subtotal': 0,
+            'discount': 0,
+            'delivery_fee': 0,
+            'total': 0,
+            'page_title': 'Mon panier - Onizuka Shop',
+        }
     return render(request, 'orders/cart.html', context)
 
 
@@ -93,35 +100,56 @@ def apply_coupon(request):
     """Appliquer un code promo au panier"""
     code = request.POST.get('code', '').strip().upper()
     cart = get_or_create_cart(request)
+    is_htmx = getattr(request, 'htmx', False) or request.headers.get('HX-Request') == 'true'
 
     if not code:
         messages.error(request, 'Veuillez renseigner un code promo.')
+        if is_htmx:
+            return render(request, 'orders/partials/cart_content.html', _get_cart_context(request, cart))
         return redirect('orders:cart')
 
     try:
         coupon = Coupon.objects.get(code__iexact=code, is_active=True)
     except Coupon.DoesNotExist:
         messages.error(request, f'Le code promo « {code} » est introuvable ou inactif.')
+        if is_htmx:
+            return render(request, 'orders/partials/cart_content.html', _get_cart_context(request, cart))
         return redirect('orders:cart')
 
     now = timezone.now()
     if coupon.expires_at and coupon.expires_at < now:
         messages.error(request, f'Le code promo « {code} » a expiré.')
+        if is_htmx:
+            return render(request, 'orders/partials/cart_content.html', _get_cart_context(request, cart))
         return redirect('orders:cart')
 
     if coupon.max_uses and coupon.current_uses >= coupon.max_uses:
         messages.error(request, f'Le code promo « {code} » a atteint sa limite d\'utilisation.')
+        if is_htmx:
+            return render(request, 'orders/partials/cart_content.html', _get_cart_context(request, cart))
         return redirect('orders:cart')
 
     cart_total = cart.get_total()
     if coupon.min_order_amount and cart_total < coupon.min_order_amount:
         min_fmt = f"{int(coupon.min_order_amount):,} FCFA".replace(',', ' ')
         messages.error(request, f'Ce code nécessite un panier minimum de {min_fmt}.')
+        if is_htmx:
+            return render(request, 'orders/partials/cart_content.html', _get_cart_context(request, cart))
         return redirect('orders:cart')
 
     request.session['coupon_id'] = coupon.id
     val_str = f"-{coupon.discount_value}%" if coupon.discount_type == 'percentage' else f"-{int(coupon.discount_value):,} FCFA".replace(',', ' ')
     messages.success(request, f'Code promo « {coupon.code} » appliqué avec succès ({val_str}) !')
+
+    if is_htmx:
+        context = _get_cart_context(request, cart)
+        response = render(request, 'orders/partials/cart_content.html', context)
+        trigger_client_event(response, 'cartUpdated', {
+            'count': cart.get_items_count(),
+            'message': f'Code promo {coupon.code} appliqué !',
+        })
+        return response
+
     return redirect('orders:cart')
 
 
@@ -130,6 +158,18 @@ def remove_coupon(request):
     if 'coupon_id' in request.session:
         del request.session['coupon_id']
         messages.info(request, 'Le code promo a été retiré de votre commande.')
+    
+    is_htmx = getattr(request, 'htmx', False) or request.headers.get('HX-Request') == 'true'
+    if is_htmx:
+        cart = get_or_create_cart(request)
+        context = _get_cart_context(request, cart)
+        response = render(request, 'orders/partials/cart_content.html', context)
+        trigger_client_event(response, 'cartUpdated', {
+            'count': cart.get_items_count(),
+            'message': 'Code promo retiré',
+        })
+        return response
+
     return redirect('orders:cart')
 
 
@@ -243,32 +283,37 @@ def cart_add(request, product_id):
 
 @require_POST
 def cart_remove(request, item_id):
-    """Supprimer un article du panier"""
+    """Supprimer un article du panier avec mise à jour HTMX en direct sans rechargement de page."""
     cart = get_or_create_cart(request)
     item = get_object_or_404(CartItem, pk=item_id, cart=cart)
     product_name = item.product.name
     item.delete()
 
-    if request.htmx:
-        cart.refresh_from_db()
-        context = {
-            'cart': cart,
-            'items': cart.items.select_related('product').prefetch_related('product__images'),
-        }
-        response = render(request, 'orders/partials/cart_items.html', context)
-        trigger_client_event(response, 'cartUpdated', {'count': cart.get_items_count()})
+    cart.refresh_from_db()
+    is_htmx = getattr(request, 'htmx', False) or request.headers.get('HX-Request') == 'true'
+
+    if is_htmx:
+        context = _get_cart_context(request, cart)
+        response = render(request, 'orders/partials/cart_content.html', context)
+        trigger_client_event(response, 'cartUpdated', {
+            'count': cart.get_items_count(),
+            'message': f'"{product_name}" retiré du panier.',
+        })
         return response
 
-    messages.success(request, f'"{product_name}" retire du panier.')
+    messages.success(request, f'"{product_name}" retiré du panier.')
     return redirect('orders:cart')
 
 
 @require_POST
 def cart_update(request, item_id):
-    """Mettre a jour la quantite d'un article"""
+    """Mettre à jour la quantité d'un article avec mise à jour HTMX / AJAX partielle instantanée."""
     cart = get_or_create_cart(request)
     item = get_object_or_404(CartItem, pk=item_id, cart=cart)
-    quantity = int(request.POST.get('quantity', 1))
+    try:
+        quantity = int(request.POST.get('quantity', 1))
+    except (ValueError, TypeError):
+        quantity = 1
 
     if quantity <= 0:
         item.delete()
@@ -276,17 +321,31 @@ def cart_update(request, item_id):
         if item.product.track_stock and item.product.stock < quantity:
             quantity = item.product.stock
         item.quantity = quantity
-        item.save()
+        item.save(update_fields=['quantity'])
 
-    if request.htmx:
-        cart.refresh_from_db()
-        context = {
-            'cart': cart,
-            'items': cart.items.select_related('product').prefetch_related('product__images'),
-        }
-        response = render(request, 'orders/partials/cart_items.html', context)
-        trigger_client_event(response, 'cartUpdated', {'count': cart.get_items_count()})
+    cart.refresh_from_db()
+    is_htmx = getattr(request, 'htmx', False) or request.headers.get('HX-Request') == 'true'
+    is_ajax = is_htmx or request.headers.get('x-requested-with') == 'XMLHttpRequest' or 'application/json' in request.headers.get('accept', '')
+
+    if is_htmx:
+        context = _get_cart_context(request, cart)
+        response = render(request, 'orders/partials/cart_content.html', context)
+        trigger_client_event(response, 'cartUpdated', {
+            'count': cart.get_items_count(),
+            'message': 'Quantité mise à jour',
+        })
         return response
+
+    if is_ajax:
+        context = _get_cart_context(request, cart)
+        return JsonResponse({
+            'success': True,
+            'cart_count': cart.get_items_count(),
+            'item_quantity': item.quantity if quantity > 0 else 0,
+            'item_subtotal': item.get_subtotal() if quantity > 0 else 0,
+            'subtotal': context['subtotal'],
+            'total': context['total'],
+        })
 
     return redirect('orders:cart')
 

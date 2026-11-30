@@ -161,61 +161,21 @@
         method="post"
         action="{% url 'orders:cart_add' product.pk %}"
         class="flex-1 min-w-0"
-        x-data="{ adding: false, added: false }"
-        @submit.prevent="
-          if (adding) return;
-          adding = true;
-          fetch($el.action, {
-            method: 'POST',
-            headers: {
-              'X-Requested-With': 'XMLHttpRequest',
-              'Accept': 'application/json',
-              'X-CSRFToken': $el.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
-            },
-            body: new FormData($el)
-          })
-          .then(r => r.json())
-          .then(data => {
-            adding = false;
-            if (data.success) {
-              added = true;
-              if (typeof window.trackMetaEvent === 'function') {
-                window.trackMetaEvent('AddToCart', {
-                  content_name: '{{ product.name|escapejs }}',
-                  content_ids: ['{{ product.sku|default:product.id|escapejs }}'],
-                  value: {{ product.current_price|floatformat:0 }},
-                  currency: 'XOF'
-                });
-              }
-              document.dispatchEvent(new CustomEvent('cartUpdated', {
-                detail: { count: data.cart_count, message: data.message }
-              }));
-              setTimeout(() => { added = false; }, 1800);
-            }
-          })
-          .catch(() => { adding = false; $el.submit(); });
-        "
+        onsubmit="return window.OnizukaCart ? window.OnizukaCart.add(this, event) : true;"
       >
         {% csrf_token %}
         <input type="hidden" name="quantity" value="1">
         <input type="hidden" name="next" value="{{ request.get_full_path }}">
         <button
           type="submit"
-          :disabled="adding"
-          class="w-full h-8 rounded-lg font-extrabold text-[11px] sm:text-xs transition active:scale-[0.97] flex items-center justify-center gap-1 cursor-pointer select-none"
-          :class="added ? 'bg-emerald-600 text-white' : 'bg-amber-400 hover:bg-amber-500 text-slate-950'"
+          class="w-full h-8 rounded-lg font-extrabold text-[11px] sm:text-xs transition active:scale-[0.97] flex items-center justify-center gap-1 cursor-pointer select-none bg-amber-400 hover:bg-amber-500 text-slate-950"
           aria-label="Ajouter {{ product.name }} au panier"
         >
-          <span x-show="!adding && !added" class="flex items-center gap-1 truncate">
+          <span class="flex items-center gap-1 truncate">
             <svg class="w-3.5 h-3.5 stroke-[2.4] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
             </svg>
             <span>Panier</span>
-          </span>
-          <span x-show="adding" x-cloak class="text-[10px]">...</span>
-          <span x-show="added" x-cloak class="flex items-center gap-0.5 font-black">
-            <svg class="w-3.5 h-3.5 stroke-[2.8]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
-            <span>OK</span>
           </span>
         </button>
       </form>

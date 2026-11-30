@@ -263,9 +263,9 @@
           alert(data.error || 'Impossible d\'ajouter au panier');
         }
       })
-      .catch(() => {
+      .catch(err => {
         this.addingToCart = false;
-        formEl.submit();
+        console.warn('Erreur ajout panier', err);
       });
     },
     openWhatsApp() {
@@ -558,6 +558,7 @@
           action="{% url 'orders:cart_add' product.pk %}"
           class="space-y-3 pt-1"
           @submit.prevent="addToCart()"
+          onsubmit="if (window.Alpine) { return false; } return window.OnizukaCart ? window.OnizukaCart.add(this, event) : false;"
         >
           {% csrf_token %}
           <input type="hidden" name="next" value="{{ request.get_full_path }}">

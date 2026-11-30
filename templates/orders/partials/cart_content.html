@@ -1,0 +1,331 @@
+{% load humanize static %}
+<!-- Conteneur Panier Réactif HTMX Sans Rechargement -->
+<div id="cart-container" class="transition-opacity duration-150">
+
+  {% if items %}
+  <div class="grid lg:grid-cols-12 gap-5 sm:gap-8 items-start">
+
+    <!-- ===== LISTE DES ARTICLES (Col 8) ===== -->
+    <div class="lg:col-span-8 bg-white rounded-2xl sm:rounded-3xl border border-neutral-100 p-3.5 sm:p-6 shadow-sm overflow-hidden" id="cart-items">
+      
+      <div class="space-y-3 sm:space-y-4">
+        {% for item in items %}
+        <div class="flex gap-3 sm:gap-4 p-3 sm:p-4 rounded-2xl sm:rounded-3xl bg-slate-50/70 hover:bg-white border border-slate-200/80 transition-all duration-200 relative group">
+          
+          <!-- 1. Vignette Photo Produit -->
+          <a href="{{ item.product.get_absolute_url }}" class="w-20 h-20 sm:w-24 sm:h-24 rounded-xl sm:rounded-2xl bg-white border border-slate-200/80 p-1.5 flex items-center justify-center shrink-0">
+            {% if item.product.primary_image %}
+            <img 
+              src="{{ item.product.primary_image.image.url }}" 
+              alt="{{ item.product.name }}" 
+              class="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
+              loading="lazy"
+              decoding="async"
+            >
+            {% else %}
+            <svg class="w-8 h-8 text-slate-300 stroke-[1.2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <rect x="4" y="4" width="16" height="16" rx="2" />
+            </svg>
+            {% endif %}
+          </a>
+
+          <!-- 2. Informations & Contrôles Quantité/Prix -->
+          <div class="flex-1 min-w-0 flex flex-col justify-between">
+            
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 pr-1">
+                  {% if item.product.brand %}
+                  <p class="text-[10px] sm:text-xs font-black text-amber-600 uppercase tracking-wider mb-0.5 truncate">
+                    {{ item.product.brand.name }}
+                  </p>
+                  {% endif %}
+                  <a href="{{ item.product.get_absolute_url }}" class="block">
+                    <h3 class="font-bold text-xs sm:text-sm text-slate-900 hover:text-amber-600 transition line-clamp-2 leading-snug" title="{{ item.product.name }}">
+                      {{ item.product.name }}
+                    </h3>
+                  </a>
+                </div>
+
+                <!-- Bouton Supprimer discret en croix (HTMX sans rechargement) -->
+                <form 
+                  method="post" 
+                  action="{% url 'orders:cart_remove' item.pk %}"
+                  hx-post="{% url 'orders:cart_remove' item.pk %}"
+                  hx-target="#cart-container"
+                  hx-swap="outerHTML"
+                  class="shrink-0"
+                >
+                  {% csrf_token %}
+                  <button 
+                    type="submit" 
+                    class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition cursor-pointer"
+                    title="Retirer cet appareil"
+                    aria-label="Retirer {{ item.product.name }}"
+                  >
+                    <svg class="w-4 h-4 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                  </button>
+                </form>
+              </div>
+
+              <!-- Prix Unitaire + Option Service éventuelle -->
+              <p class="text-[11px] sm:text-xs text-slate-500 mt-1">
+                <span class="font-bold text-slate-800">{{ item.product.current_price|floatformat:0|intcomma }} FCFA</span>
+                <span class="text-[10px] text-slate-400">/ unité</span>
+              </p>
+              {% if item.addon_details %}
+              <p class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-900">
+                <span>+ {{ item.addon_details.label }} ({{ item.addon_details.price|intcomma }} F)</span>
+              </p>
+              {% endif %}
+            </div>
+
+            <!-- 3. Barre Inférieure : Quantité + Sous-total net -->
+            <div class="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-slate-200/70">
+              
+              <!-- Sélecteur Quantité HTMX Réactif Sans Rechargement -->
+              <form 
+                method="post" 
+                action="{% url 'orders:cart_update' item.pk %}"
+                hx-post="{% url 'orders:cart_update' item.pk %}"
+                hx-target="#cart-container"
+                hx-swap="outerHTML"
+                class="flex items-center border border-slate-200 rounded-xl bg-white shadow-2xs"
+              >
+                {% csrf_token %}
+                <button 
+                  type="submit" 
+                  name="quantity" 
+                  value="{{ item.quantity|add:'-1' }}"
+                  class="w-7 h-7 sm:w-8 sm:h-8 hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-bold text-sm flex items-center justify-center transition active:scale-95 cursor-pointer rounded-l-xl"
+                  aria-label="Diminuer la quantité"
+                >
+                  -
+                </button>
+                <span class="w-7 sm:w-8 text-center text-xs font-bold text-slate-900 font-mono select-none">
+                  {{ item.quantity }}
+                </span>
+                <button 
+                  type="submit" 
+                  name="quantity" 
+                  value="{{ item.quantity|add:'1' }}"
+                  class="w-7 h-7 sm:w-8 sm:h-8 hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-bold text-sm flex items-center justify-center transition active:scale-95 cursor-pointer rounded-r-xl"
+                  aria-label="Augmenter la quantité"
+                >
+                  +
+                </button>
+              </form>
+
+              <!-- Sous-total de la ligne -->
+              <div class="text-right">
+                <span class="font-mono font-black text-sm sm:text-base text-slate-950 whitespace-nowrap">
+                  {{ item.get_subtotal|floatformat:0|intcomma }}
+                </span>
+                <span class="text-[10px] font-sans font-bold text-amber-600 ml-0.5">FCFA</span>
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+        {% endfor %}
+      </div>
+
+    </div>
+
+    <!-- ===== RÉCAPITULATIF DE COMMANDE (Col 4) ===== -->
+    <div class="lg:col-span-4 space-y-4">
+      
+      <div class="bg-white rounded-2xl sm:rounded-3xl border border-neutral-100 p-4 sm:p-6 shadow-sm sticky top-24 space-y-4 sm:space-y-5">
+        
+        <h2 class="font-bold text-sm sm:text-base text-neutral-900 pb-2.5 sm:pb-3 border-b border-neutral-100 flex items-center justify-between">
+          <span>Récapitulatif</span>
+          <span class="text-xs text-neutral-400 font-normal font-sans">{{ cart.get_items_count }} article{{ cart.get_items_count|pluralize }}</span>
+        </h2>
+
+        <!-- Lignes du total -->
+        <div class="space-y-2.5 text-xs text-neutral-600">
+          <div class="flex justify-between items-center">
+            <span>Sous-total articles</span>
+            <span class="font-bold text-neutral-900 font-mono text-xs sm:text-sm">{{ subtotal|floatformat:0|intcomma }} FCFA</span>
+          </div>
+
+          <div class="flex justify-between items-center">
+            <span class="flex items-center gap-1">
+              <span>Livraison à Bamako</span>
+              <svg class="w-3.5 h-3.5 text-emerald-600 fill-current" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+            </span>
+            <span class="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-md text-[11px]">
+              {% if delivery_fee == 0 %}Offerte{% else %}{{ delivery_fee|floatformat:0|intcomma }} FCFA{% endif %}
+            </span>
+          </div>
+
+          {% if coupon %}
+          <div class="flex justify-between items-center text-emerald-800 bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+              <span class="font-bold text-xs truncate">Code {{ coupon.code }}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-mono font-bold text-xs text-emerald-700">-{{ discount|floatformat:0|intcomma }} FCFA</span>
+              <form 
+                method="post" 
+                action="{% url 'orders:remove_coupon' %}"
+                hx-post="{% url 'orders:remove_coupon' %}"
+                hx-target="#cart-container"
+                hx-swap="outerHTML"
+                class="inline"
+              >
+                {% csrf_token %}
+                <button type="submit" class="text-rose-500 hover:text-rose-700 text-[11px] font-bold p-1 cursor-pointer" title="Supprimer ce code promo">✕</button>
+              </form>
+            </div>
+          </div>
+          {% endif %}
+
+          <!-- Formulaire Code Promo Compact Réactif -->
+          {% if not coupon %}
+          <form 
+            method="POST" 
+            action="{% url 'orders:apply_coupon' %}"
+            hx-post="{% url 'orders:apply_coupon' %}"
+            hx-target="#cart-container"
+            hx-swap="outerHTML"
+            class="pt-2 border-t border-neutral-100 flex gap-1.5 sm:gap-2"
+          >
+            {% csrf_token %}
+            <input 
+              type="text" 
+              name="code" 
+              placeholder="Code promo" 
+              required
+              class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-neutral-200 text-xs uppercase font-mono tracking-wider focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
+            >
+            <button 
+              type="submit" 
+              class="px-3 sm:px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition active:scale-95 cursor-pointer shrink-0"
+            >
+              Appliquer
+            </button>
+          </form>
+          {% endif %}
+
+          <div class="pt-3 sm:pt-4 border-t border-neutral-200 flex justify-between items-baseline">
+            <span class="font-extrabold text-xs sm:text-sm text-neutral-900 uppercase">Total Net</span>
+            <span class="font-black text-xl sm:text-2xl text-neutral-950 font-mono">
+              {{ total|floatformat:0|intcomma }} <span class="font-sans text-xs sm:text-sm font-bold text-amber-600">FCFA</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Boutons d'Action Principaux -->
+        <div class="space-y-2 pt-2">
+          <a 
+            href="{% url 'orders:checkout' %}"
+            class="w-full py-3 sm:py-3.5 px-4 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-slate-950 font-bold text-xs sm:text-sm rounded-xl sm:rounded-2xl shadow-md flex items-center justify-center gap-2 transition active:scale-[0.98]"
+          >
+            <span>Passer à la Commande</span>
+            <svg class="w-4 h-4 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+          </a>
+
+          <!-- Commander sur WhatsApp Mobile-Friendly -->
+          <a 
+            href="{{ cart.get_whatsapp_cart_url }}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="w-full py-2.5 sm:py-3 px-4 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs rounded-xl sm:rounded-2xl shadow-2xs flex items-center justify-center gap-2 transition active:scale-[0.98]"
+            title="Commander directement auprès de la boutique via WhatsApp"
+          >
+            <svg class="w-4 h-4 fill-white shrink-0" viewBox="0 0 24 24">
+              <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766 0-3.18-2.588-5.771-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.299.144.347.491 1.2.534 1.287.043.087.072.188.014.303-.058.116-.087.188-.173.289l-.26.303c-.087.087-.179.182-.077.357.101.174.45 1.054 1.325 1.833.687.612 1.267.801 1.447.888.181.087.289.073.397-.051.108-.124.462-.538.585-.722.123-.184.246-.153.411-.092.166.061 1.052.496 1.233.587.181.091.303.136.347.212.043.076.043.439-.101.844z"/>
+            </svg>
+            <span class="truncate">Commander sur WhatsApp</span>
+          </a>
+
+          <a 
+            href="{% url 'shop:catalog' %}"
+            class="w-full py-2 px-3 text-center text-xs font-semibold text-neutral-500 hover:text-neutral-900 transition block"
+          >
+            ← Continuer mes achats
+          </a>
+        </div>
+
+        <!-- Moyens de paiement acceptés -->
+        <div class="pt-3 border-t border-neutral-100 space-y-1.5">
+          <p class="text-[10px] font-semibold text-neutral-400 text-center uppercase tracking-wider">Paiements Bamako sécurisés</p>
+          <div class="flex items-center justify-center gap-1.5 flex-wrap">
+            <span class="h-8 w-11 rounded-md bg-white border border-neutral-200 flex items-center justify-center" title="Orange Money"><img src="{% static 'images/payments/orange_money.png' %}" alt="Orange Money" class="h-6 w-auto object-contain"></span>
+            <span class="h-8 w-11 rounded-md bg-[#1DC3F4] overflow-hidden flex items-center justify-center" title="Wave"><img src="{% static 'images/payments/wave_logo.png' %}" alt="Wave" class="h-8 w-8 object-contain"></span>
+            <span class="h-8 w-11 rounded-md bg-white border border-neutral-200 flex items-center justify-center" title="Moov Money"><img src="{% static 'images/payments/moov_money.png' %}" alt="Moov Money" class="h-7 w-auto object-contain"></span>
+            <span class="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">À la livraison</span>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Synchronisation Out-of-Band de la barre sticky mobile du bas -->
+  <div id="cart-bottom-bar" hx-swap-oob="true" class="lg:hidden app-bottom-bar px-2.5 flex items-center justify-between gap-2 select-none">
+    <a href="{% url 'shop:home' %}" class="flex flex-col items-center justify-center px-1.5 py-1 text-slate-500 shrink-0">
+      <svg class="w-5 h-5 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75"/>
+      </svg>
+      <span class="text-[9px] font-semibold mt-0.5">Boutique</span>
+    </a>
+
+    <div class="min-w-0">
+      <span class="block text-[9px] font-bold text-slate-400 uppercase leading-none">Total</span>
+      <span class="font-display text-sm font-black text-slate-950 whitespace-nowrap">{{ total|floatformat:0|intcomma }} F</span>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      <a
+        href="{{ cart.get_whatsapp_cart_url }}"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="h-10 px-3 rounded-xl bg-emerald-600 active:bg-emerald-700 text-white font-extrabold text-xs flex items-center gap-1.5 transition active:scale-95"
+      >
+        <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
+          <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766 0-3.18-2.588-5.771-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.299.144.347.491 1.2.534 1.287.043.087.072.188.014.303-.058.116-.087.188-.173.289l-.26.303c-.087.087-.179.182-.077.357.101.174.45 1.054 1.325 1.833.687.612 1.267.801 1.447.888.181.087.289.073.397-.051.108-.124.462-.538.585-.722.123-.184.246-.153.411-.092.166.061 1.052.496 1.233.587.181.091.303.136.347.212.043.076.043.439-.101.844z"/>
+        </svg>
+        <span>WhatsApp</span>
+      </a>
+      <a
+        href="{% url 'orders:checkout' %}"
+        class="h-10 px-3.5 rounded-xl bg-amber-400 active:bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center transition active:scale-95"
+      >Valider →</a>
+    </div>
+  </div>
+
+  {% else %}
+  <!-- État Panier Vide -->
+  <div class="bg-white rounded-3xl p-10 sm:p-14 text-center border border-neutral-100 shadow-sm max-w-lg mx-auto my-8">
+    <div class="w-16 h-16 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center mx-auto mb-4">
+      <svg class="w-8 h-8 stroke-[1.75]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.7 2.84-7.142H5.106m2.394 7.142L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />
+      </svg>
+    </div>
+    <h2 class="font-extrabold text-xl sm:text-2xl text-neutral-900 mb-2">Votre panier est vide</h2>
+    <p class="text-xs sm:text-sm text-neutral-500 mb-6 leading-relaxed">
+      Découvrez nos réfrigérateurs No Frost, climatiseurs Inverter, téléviseurs 4K et gros électroménager avec garantie certifiée au Mali.
+    </p>
+    <a 
+      href="{% url 'shop:catalog' %}"
+      class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm shadow-md transition"
+    >
+      <span>Explorer les Appareils</span>
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+    </a>
+  </div>
+
+  <!-- Synchronisation Out-of-Band masquage bottom bar si vide -->
+  <div id="cart-bottom-bar" hx-swap-oob="true" class="hidden"></div>
+  {% endif %}
+
+</div>
