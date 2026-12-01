@@ -209,7 +209,7 @@
           >
             {% if hp.primary_image %}
             <img
-              src="{{ hp.primary_image.medium.url|default:hp.primary_image.image.url }}"
+              src="{{ hp.primary_image.image.url }}"
               alt="{{ hp.name }}"
               class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
             >
@@ -507,7 +507,7 @@
           {% endif %}
           {% if sp.primary_image %}
           <img
-            src="{{ sp.primary_image.thumbnail.url|default:sp.primary_image.image.url }}"
+            src="{{ sp.primary_image.image.url }}"
             alt="{{ sp.name }}"
             class="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform"
             loading="lazy"
@@ -554,7 +554,7 @@
         <a href="{{ fp.get_absolute_url }}" class="group block text-center">
           <div class="aspect-square rounded-xl bg-[#f8f9fb] border border-slate-100 group-hover:border-amber-300 p-2 flex items-center justify-center overflow-hidden">
             {% if fp.primary_image %}
-            <img src="{{ fp.primary_image.thumbnail.url|default:fp.primary_image.image.url }}" alt="{{ fp.name }}" class="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform" loading="lazy">
+            <img src="{{ fp.primary_image.image.url }}" alt="{{ fp.name }}" class="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform" loading="lazy">
             {% endif %}
           </div>
           <p class="mt-1.5 font-display text-[11px] sm:text-xs font-black text-slate-900 whitespace-nowrap truncate">
@@ -580,7 +580,7 @@
         <a href="{{ np.get_absolute_url }}" class="group block text-center">
           <div class="aspect-square rounded-xl bg-[#f8f9fb] border border-slate-100 group-hover:border-amber-300 p-2 flex items-center justify-center overflow-hidden">
             {% if np.primary_image %}
-            <img src="{{ np.primary_image.thumbnail.url|default:np.primary_image.image.url }}" alt="{{ np.name }}" class="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform" loading="lazy">
+            <img src="{{ np.primary_image.image.url }}" alt="{{ np.name }}" class="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform" loading="lazy">
             {% endif %}
           </div>
           <p class="mt-1.5 font-display text-[11px] sm:text-xs font-black text-slate-900 whitespace-nowrap truncate">
@@ -617,7 +617,7 @@
       <a href="{{ vp.get_absolute_url }}#video" class="w-[140px] sm:w-[175px] shrink-0 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 p-2 flex flex-col justify-between group transition">
         <div class="relative aspect-square rounded-lg bg-white p-1.5 flex items-center justify-center overflow-hidden mb-2">
           {% if vp.primary_image %}
-          <img src="{{ vp.primary_image.thumbnail.url|default:vp.primary_image.image.url }}" alt="{{ vp.name }}" class="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform" loading="lazy">
+          <img src="{{ vp.primary_image.image.url }}" alt="{{ vp.name }}" class="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform" loading="lazy">
           {% endif %}
           <div class="absolute inset-0 bg-black/20 flex items-center justify-center">
             <span class="w-9 h-9 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center font-black text-xs shadow-lg group-hover:scale-110 transition-transform">▶</span>
@@ -723,7 +723,7 @@
       <a href="{{ rvp.get_absolute_url }}" class="w-[125px] sm:w-[148px] shrink-0 rounded-xl border border-slate-100 hover:border-amber-300 bg-slate-50/70 p-2 block transition">
         <div class="aspect-square rounded-lg bg-white p-1.5 flex items-center justify-center overflow-hidden mb-1.5">
           {% if rvp.primary_image %}
-          <img src="{{ rvp.primary_image.thumbnail.url|default:rvp.primary_image.image.url }}" alt="{{ rvp.name }}" class="max-w-full max-h-full object-contain" loading="lazy">
+          <img src="{{ rvp.primary_image.image.url }}" alt="{{ rvp.name }}" class="max-w-full max-h-full object-contain" loading="lazy">
           {% endif %}
         </div>
         <p class="text-[11px] font-semibold text-slate-800 truncate">{{ rvp.name }}</p>

@@ -1438,6 +1438,43 @@
       document.addEventListener('wishlistUpdated', () => prefetchCache.clear());
     })();
 
+    // Gestionnaire Favoris Ultra-Léger Universel (évite 40 blocs Alpine.js par page)
+    window.OnizukaWishlist = {
+      toggle: function(btn, url, event) {
+        if (event) { event.preventDefault(); event.stopPropagation(); }
+        if (!btn || btn.dataset.loading === '1') return;
+        btn.dataset.loading = '1';
+        fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+          .then(function(r) { return r.json(); })
+          .then(function(data) {
+            btn.dataset.loading = '0';
+            if (data.login_required && data.login_url) {
+              window.location.href = data.login_url;
+              return;
+            }
+            if (data.success) {
+              var fav = !!data.is_favorited;
+              btn.classList.toggle('text-rose-600', fav);
+              btn.classList.toggle('border-rose-200', fav);
+              btn.classList.toggle('bg-rose-50', fav);
+              btn.classList.toggle('text-slate-600', !fav);
+              btn.classList.toggle('border-slate-200/90', !fav);
+              var svg = btn.querySelector('svg');
+              if (svg) {
+                svg.classList.toggle('fill-rose-500', fav);
+                svg.classList.toggle('stroke-rose-600', fav);
+                svg.classList.toggle('fill-none', !fav);
+                svg.classList.toggle('stroke-current', !fav);
+              }
+              document.dispatchEvent(new CustomEvent('wishlistUpdated', {
+                detail: { count: data.count, message: data.message }
+              }));
+            }
+          })
+          .catch(function() { btn.dataset.loading = '0'; });
+      }
+    };
+
     // Gestionnaire Panier Ultra-Réactif Universel (Zéro Rechargement)
     window.OnizukaCart = {
       add: function(form, event) {

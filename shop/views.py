@@ -287,18 +287,18 @@ def home(request):
             active_count=Count('products', filter=Q(products__is_active=True), distinct=True)
         ).order_by('order', 'name'))
 
-        # Associer une image représentative et le compteur à chaque catégorie en 1 passe légère
+        # Associer une image représentative à chaque catégorie en 1 requête ultra-légère (sans charger 442 objets)
+        from shop.models import ProductImage
+        from django.conf import settings as dj_settings
         cat_ids = [c.id for c in root_categories]
-        sample_products = list(Product.objects.filter(
-            is_active=True, category_id__in=cat_ids, images__isnull=False
-        ).prefetch_related('images').order_by('-is_featured', '-created_at'))
         cat_thumb_map = {}
-        for sp in sample_products:
-            if sp.category_id not in cat_thumb_map and sp.primary_image:
-                try:
-                    cat_thumb_map[sp.category_id] = sp.primary_image.thumbnail.url
-                except Exception:
-                    cat_thumb_map[sp.category_id] = sp.primary_image.image.url
+        for cid, img_path in ProductImage.objects.filter(
+            product__is_active=True, product__category_id__in=cat_ids
+        ).order_by('-is_primary', '-product__is_featured', '-product__created_at').values_list('product__category_id', 'image'):
+            if cid not in cat_thumb_map and img_path:
+                cat_thumb_map[cid] = f"{dj_settings.MEDIA_URL}{img_path}"
+                if len(cat_thumb_map) >= len(cat_ids):
+                    break
 
         for cat in root_categories:
             if cat.image:

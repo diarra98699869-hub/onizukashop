@@ -18,46 +18,15 @@
     </div>
 
     <!-- Bouton Favori Instantané Haut-Droite -->
-    <div
-      x-data="{
-        favorited: {% if user.is_authenticated and product.id in user_wishlist_ids %}true{% else %}false{% endif %},
-        loading: false,
-        toggleFav() {
-          if (this.loading) return;
-          this.loading = true;
-          fetch('{% url 'shop:wishlist_toggle' product.pk %}', {
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-          })
-          .then(r => r.json())
-          .then(data => {
-            this.loading = false;
-            if (data.login_required) {
-              window.location.href = data.login_url;
-              return;
-            }
-            if (data.success) {
-              this.favorited = data.is_favorited;
-              document.dispatchEvent(new CustomEvent('wishlistUpdated', {
-                detail: { count: data.count, message: data.message }
-              }));
-            }
-          })
-          .catch(() => { this.loading = false; });
-        }
-      }"
-      class="absolute top-1.5 right-1.5 z-10"
-    >
+    <div class="absolute top-1.5 right-1.5 z-10">
       <button
         type="button"
-        @click.stop.prevent="toggleFav()"
-        :disabled="loading"
-        class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/95 border flex items-center justify-center shadow-2xs active:scale-90 transition cursor-pointer"
-        :class="favorited ? 'text-rose-600 border-rose-200 bg-rose-50' : 'text-slate-600 border-slate-200/90 hover:text-rose-600'"
+        onclick="window.OnizukaWishlist && window.OnizukaWishlist.toggle(this, '{% url 'shop:wishlist_toggle' product.pk %}', event)"
+        class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/95 border flex items-center justify-center shadow-2xs active:scale-90 transition cursor-pointer {% if user.is_authenticated and product.id in user_wishlist_ids %}text-rose-600 border-rose-200 bg-rose-50{% else %}text-slate-600 border-slate-200/90 hover:text-rose-600{% endif %}"
         aria-label="Ajouter {{ product.name }} aux favoris"
       >
         <svg
-          class="w-3.5 h-3.5 sm:w-4 sm:h-4"
-          :class="favorited ? 'fill-rose-500 stroke-rose-600' : 'fill-none stroke-current'"
+          class="w-3.5 h-3.5 sm:w-4 sm:h-4 {% if user.is_authenticated and product.id in user_wishlist_ids %}fill-rose-500 stroke-rose-600{% else %}fill-none stroke-current{% endif %}"
           stroke-width="2.1"
           viewBox="0 0 24 24"
         >
@@ -70,7 +39,7 @@
     <a href="{{ product.get_absolute_url }}" class="w-full h-full flex items-center justify-center">
       {% if product.primary_image %}
       <img
-        src="{{ product.primary_image.medium.url|default:product.primary_image.image.url }}"
+        src="{{ product.primary_image.image.url }}"
         alt="{{ product.name }}"
         class="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
         loading="lazy"
