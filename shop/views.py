@@ -194,10 +194,15 @@ def home(request):
             cache.set('home_interleaved_ids', interleaved_ids, 600)
 
         if interleaved_ids:
-            preserved_order = Case(*[When(pk=pk, then=pos) for pos, pk in enumerate(interleaved_ids)])
-            feed_qs = feed_qs.filter(id__in=interleaved_ids).order_by(preserved_order)
+            capped_ids = interleaved_ids[:40]
+            preserved_order = Case(*[When(pk=pk, then=pos) for pos, pk in enumerate(capped_ids)])
+            feed_qs = feed_qs.filter(id__in=capped_ids).order_by(preserved_order)
         else:
             feed_qs = feed_qs.order_by('-is_featured', '-created_at')
+
+    # Plafonner strictement la page d'accueil à 40 produits maximum (le reste est dans /catalogue/)
+    HOME_FEED_LIMIT = 40
+    feed_qs = feed_qs[:HOME_FEED_LIMIT]
 
     feed_paginator = Paginator(feed_qs, 20)
     feed_page = feed_paginator.get_page(request.GET.get('page', 1))
@@ -209,6 +214,7 @@ def home(request):
             'feed_products': feed_page,
             'active_tab': active_tab,
             'append_mode': append_mode,
+            'total_active_products': Product.objects.filter(is_active=True).count(),
         })
 
     # Sections d'accueil mises en cache 10 min (élimine ~15 requêtes SQL par visiteur)
