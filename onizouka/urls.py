@@ -54,7 +54,7 @@ def serve_media(request, path):
 from django.urls import re_path
 from django.contrib.sitemaps.views import sitemap
 from shop.sitemaps import ProductSitemap, CategorySitemap, StaticViewSitemap
-from shop.views import robots_txt
+from shop.views import robots_txt, llms_txt, llms_full_txt
 
 sitemaps = {
     'produits': ProductSitemap,
@@ -65,6 +65,8 @@ sitemaps = {
 urlpatterns = [
     path('sitemap.xml', sitemap, {'sitemaps': sitemaps}, name='django.contrib.sitemaps.views.sitemap'),
     path('robots.txt', robots_txt, name='robots_txt'),
+    path('llms.txt', llms_txt, name='llms_txt'),
+    path('llms-full.txt', llms_full_txt, name='llms_full_txt'),
     path('google7d4d405b790d11a0.html', lambda r: HttpResponse('google-site-verification: google7d4d405b790d11a0.html', content_type='text/html')),
     re_path(r'^media/(?P<path>.*)$', serve_media, name='serve_media'),
     path('admin/', admin.site.urls),

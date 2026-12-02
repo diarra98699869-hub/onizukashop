@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>{% block title %}{{ page_title|default:"ONIZUKA SHOP • Électroménager, Climatiseurs & Déco à Bamako" }}{% endblock %}</title>
-  <meta name="description" content="{% block meta_description %}{{ meta_description|default:"ONIZUKA SHOP au Grand Marché de Bamako (Dibidani) : Climatiseurs Inverter, Réfrigérateurs, Ventilateurs Solaires Rechargeables et Électroménager certifié. Livraison 24h et garantie officielle." }}{% endblock %}">
+  <title>{% block title %}{{ page_title|default:"ONIZUKA SHOP • Climatiseurs, Humidificateurs, Électroménager & Meubles à Bamako" }}{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}{{ meta_description|default:"ONIZUKA SHOP au Grand Marché de Bamako (Dibidani, Mali) : Climatiseurs Inverter, Humidificateurs & Rafraîchisseurs d'air, Réfrigérateurs, Congélateurs, Smart TV 4K, Meubles de luxe, Caméras de surveillance et Énergie Solaire. Livraison 24h, Orange Money, Wave & paiement à la livraison." }}{% endblock %}">
   <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+  <link rel="alternate" type="text/plain" title="Onizuka Shop AI Catalog (llms.txt)" href="{{ request.scheme }}://{{ request.get_host }}/llms.txt">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-  <meta name="keywords" content="Onizuka Shop, onizukashop.com, climatiseur Bamako, climatiseur inverter Mali, Sharp Inverter Bamako, LG Dual Inverter Bamako, Fizzen Bamako, ventilateur solaire rechargeable Mali, réfrigérateur Bamako, Dibidani Grand Marché, électroménager Mali">
+  <meta name="keywords" content="Onizuka Shop, onizukashop.com, climatiseur Bamako, climatiseur Mali, climatiseur inverter Mali, humidificateur Bamako, humidificateur Mali, rafraîchisseur d'air Bamako, ventilateur solaire rechargeable Mali, réfrigérateur Bamako, congélateur Mali, Smart TV 4K Bamako, meubles de luxe Bamako, caméra de surveillance Mali, énergie solaire Bamako, Dibidani Grand Marché, électroménager Mali">
 
   <!-- Référencement Géolocalisé (Local SEO Bamako, Mali) -->
   <meta name="geo.region" content="ML-BKO">
@@ -193,7 +194,19 @@
             "opens": "08:00",
             "closes": "19:00"
           }
-        ]
+        ],
+        "hasOfferCatalog": {
+          "@type": "OfferCatalog",
+          "name": "Catalogue Onizuka Shop Bamako (Mali)",
+          "itemListElement": [
+            {"@type": "OfferCatalog", "name": "Climatiseurs Inverter & Splits (Sharp, LG, Hisense, Midea, Nasco, TCL, Haier)"},
+            {"@type": "OfferCatalog", "name": "Humidificateurs, Rafraîchisseurs d'Air & Ventilateurs Solaires Rechargeables"},
+            {"@type": "OfferCatalog", "name": "Réfrigérateurs, Congélateurs Coffres, Verticaux & Vitrines Réfrigérées"},
+            {"@type": "OfferCatalog", "name": "Smart TV 4K (32 à 85 pouces) & Enceintes Party Box"},
+            {"@type": "OfferCatalog", "name": "Meubles de Luxe, Salons Marbre, Consoles Miroir LED & Chambres"},
+            {"@type": "OfferCatalog", "name": "Caméras de Surveillance HD/4K, Coffres-Forts & Énergie Solaire"}
+          ]
+        }
       },
       {
         "@type": "WebSite",

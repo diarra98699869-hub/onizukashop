@@ -13,7 +13,7 @@ from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django_htmx.http import trigger_client_event
 
-from shop.models import Product, Category, Brand, Review
+from shop.models import Product, Category, Brand, Review, ProductImage
 from orders.models import Cart, CartItem
 
 import django_filters
@@ -218,28 +218,123 @@ def home(request):
         })
 
     # Sections d'accueil mises en cache 10 min (élimine ~15 requêtes SQL par visiteur)
-    cached_sections = cache.get('home_cached_sections')
+    cached_sections = cache.get('home_cached_sections_v2')
     if cached_sections is None:
+        # Hero multi-univers : garantit que nos univers les plus recherchés à Bamako
+        # (Climatiseurs, Humidificateurs/Ventilateurs, Réfrigérateurs/Congélateurs, Smart TV, Meubles Luxe, Sécurité/Solaire)
+        # sont TOUJOURS mis en avant dès le premier écran.
+        hero_universes = [
+            ('climatiseurs', 'Climatisation'),
+            ('ventilateurs', 'Humidificateurs & Air'),
+            ('refrigerateurs-combines', 'Froid & Frigos'),
+            ('smart-tv-grands-ecrans', 'Smart TV 4K'),
+            ('buffets-commodes', 'Meubles Luxe'),
+            ('cameras-videosurveillance', 'Sécurité'),
+        ]
+        hero_products = []
+        hero_seen_ids = set()
+        for u_slug, _ in hero_universes:
+            u_cat = Category.objects.filter(slug=u_slug, is_active=True).first()
+            if not u_cat:
+                continue
+            desc_ids = list(u_cat.get_descendants(include_self=True).values_list('id', flat=True))
+            cand = Product.objects.filter(
+                in_stock_q, price__gt=0, images__isnull=False, category_id__in=desc_ids
+            ).exclude(id__in=hero_seen_ids).select_related('brand', 'category').prefetch_related('images').distinct().order_by('-is_featured', '-created_at').first()
+            if cand:
+                hero_products.append(cand)
+                hero_seen_ids.add(cand.id)
+
         hero_candidates = list(Product.objects.filter(
             in_stock_q, price__gt=0, images__isnull=False
         ).select_related('brand', 'category').prefetch_related('images').distinct().order_by('-is_featured', '-created_at')[:60])
-        hero_products = []
-        seen_families = set()
-        for hp in hero_candidates:
-            fam_key = hp.category_id or hp.brand_id
-            if fam_key not in seen_families:
-                seen_families.add(fam_key)
-                hero_products.append(hp)
-            if len(hero_products) >= 5:
-                break
-        if len(hero_products) < 5:
-            seen_brands = {hp.brand_id for hp in hero_products if hp.brand_id}
+        if len(hero_products) < 6:
+            seen_families = {hp.category_id for hp in hero_products}
             for hp in hero_candidates:
-                if hp not in hero_products and (hp.brand_id not in seen_brands or len(hero_products) < 5):
-                    seen_brands.add(hp.brand_id)
+                if hp.id not in hero_seen_ids and (hp.category_id not in seen_families or len(hero_products) < 6):
+                    seen_families.add(hp.category_id)
+                    hero_seen_ids.add(hp.id)
                     hero_products.append(hp)
-                if len(hero_products) >= 5:
+                if len(hero_products) >= 6:
                     break
+
+        # Univers Phares (6 cartes d'exploration qui éveillent la curiosité & boostent le SEO IA)
+        spotlight_specs = [
+            {
+                'slug': 'climatiseurs',
+                'title': 'Climatiseurs & Splits',
+                'tagline': 'Inverter, Dual Inverter & éco-énergie',
+                'badge': 'Froid Express',
+                'accent': 'from-sky-500/15 to-cyan-500/5 border-sky-200/80',
+                'badge_cls': 'bg-sky-600 text-white',
+            },
+            {
+                'slug': 'ventilateurs',
+                'title': 'Humidificateurs & Air',
+                'tagline': 'Rafraîchisseurs, brumisateurs & ventilateurs solaires',
+                'badge': 'Anti-Chaleur',
+                'accent': 'from-teal-500/15 to-emerald-500/5 border-teal-200/80',
+                'badge_cls': 'bg-teal-600 text-white',
+            },
+            {
+                'slug': 'refrigerateurs-congelateurs',
+                'title': 'Frigos & Congélateurs',
+                'tagline': 'Combinés, coffres, verticaux & vitrines',
+                'badge': 'Froid Garanti',
+                'accent': 'from-indigo-500/15 to-blue-500/5 border-indigo-200/80',
+                'badge_cls': 'bg-indigo-600 text-white',
+            },
+            {
+                'slug': 'televiseurs',
+                'title': 'Smart TV 4K & Audio',
+                'tagline': 'Grands écrans 43" à 85" & baffles Party Box',
+                'badge': 'High-Tech',
+                'accent': 'from-violet-500/15 to-purple-500/5 border-violet-200/80',
+                'badge_cls': 'bg-violet-600 text-white',
+            },
+            {
+                'slug': 'meubles-maison',
+                'title': 'Meubles & Déco Luxe',
+                'tagline': 'Salons marbre, consoles miroir LED & chambres',
+                'badge': 'Nouvelle Collection',
+                'accent': 'from-amber-500/15 to-yellow-500/5 border-amber-200/80',
+                'badge_cls': 'bg-amber-500 text-slate-950',
+            },
+            {
+                'slug': 'maison-protection',
+                'title': 'Caméras, Solaire & Sécurité',
+                'tagline': 'Kits 4 à 8 caméras, coffres-forts & solaire',
+                'badge': 'Protection Pro',
+                'accent': 'from-slate-500/15 to-zinc-500/5 border-slate-300/80',
+                'badge_cls': 'bg-slate-900 text-amber-400',
+            },
+        ]
+        spotlight_universes = []
+        for spec in spotlight_specs:
+            cat_obj = Category.objects.filter(slug=spec['slug'], is_active=True).first()
+            if not cat_obj:
+                continue
+            desc_ids = list(cat_obj.get_descendants(include_self=True).values_list('id', flat=True))
+            qs_u = Product.objects.filter(is_active=True, category_id__in=desc_ids)
+            cnt = qs_u.count()
+            if cnt == 0:
+                continue
+            agg = qs_u.filter(price__gt=0).aggregate(min_p=Min('price'))
+            sample_img = ProductImage.objects.filter(
+                product__is_active=True, product__category_id__in=desc_ids
+            ).order_by('-is_primary', '-product__is_featured', '-product__created_at').values_list('image', flat=True).first()
+            from django.conf import settings as dj_settings
+            spotlight_universes.append({
+                'title': spec['title'],
+                'tagline': spec['tagline'],
+                'badge': spec['badge'],
+                'accent': spec['accent'],
+                'badge_cls': spec['badge_cls'],
+                'url': cat_obj.get_absolute_url(),
+                'count': cnt,
+                'min_price': agg['min_p'],
+                'thumb_url': f"{dj_settings.MEDIA_URL}{sample_img}" if sample_img else '',
+            })
 
         # Offres Flash / SuperDeals (produits remisés en priorité, complétés par un panaché multi-rayons)
         sale_products = list(Product.objects.filter(
@@ -288,7 +383,6 @@ def home(request):
         ).order_by('order', 'name'))
 
         # Associer une image représentative à chaque catégorie en 1 requête ultra-légère (sans charger 442 objets)
-        from shop.models import ProductImage
         from django.conf import settings as dj_settings
         cat_ids = [c.id for c in root_categories]
         cat_thumb_map = {}
@@ -320,6 +414,7 @@ def home(request):
 
         cached_sections = {
             'hero_products': hero_products,
+            'spotlight_universes': spotlight_universes,
             'featured_products': featured_products,
             'new_products': new_products,
             'sale_products': sale_products,
@@ -328,9 +423,10 @@ def home(request):
             'brands': brands,
             'total_active_products': total_active_products,
         }
-        cache.set('home_cached_sections', cached_sections, 600)
+        cache.set('home_cached_sections_v2', cached_sections, 600)
 
     hero_products = cached_sections['hero_products']
+    spotlight_universes = cached_sections['spotlight_universes']
     featured_products = cached_sections['featured_products']
     new_products = cached_sections['new_products']
     sale_products = cached_sections['sale_products']
@@ -351,6 +447,7 @@ def home(request):
 
     context = {
         'hero_products': hero_products,
+        'spotlight_universes': spotlight_universes,
         'featured_products': featured_products,
         'new_products': new_products,
         'sale_products': sale_products,
@@ -361,8 +458,12 @@ def home(request):
         'root_categories': root_categories,
         'brands': brands,
         'total_active_products': total_active_products,
-        'page_title': 'Onizuka Shop • Électroménager, Meubles, Déco & Maison à Bamako',
-        'meta_description': "Onizuka Shop au Grand Marché de Bamako : Électroménager, Meubles, Décoration, Climatiseurs, Frigos et Smart TV au meilleur prix en FCFA. Vidéos réelles et livraison 24h.",
+        'page_title': 'Onizuka Shop • Climatiseurs, Humidificateurs, Électroménager, TV & Meubles à Bamako (Mali)',
+        'meta_description': (
+            f"Onizuka Shop au Grand Marché de Bamako (Dibidani) : plus de {total_active_products} produits en stock — "
+            "Climatiseurs Inverter, Humidificateurs & Rafraîchisseurs d'air, Réfrigérateurs, Congélateurs, Smart TV 4K, "
+            "Meubles de luxe, Caméras de surveillance et Énergie Solaire. Prix en FCFA, livraison 24h, Orange Money, Wave & paiement à la livraison."
+        ),
     }
     return render(request, 'shop/home.html', context)
 
@@ -1238,10 +1339,15 @@ self.addEventListener('fetch', (event) => {
 
 
 def robots_txt(request):
-    """Génère le fichier robots.txt conforme aux exigences Google Search Console & Bing"""
+    """Génère le fichier robots.txt optimisé pour Google, Bing et les agents IA (GEO / AI Search)."""
     host = request.get_host().split(':')[0]
     scheme = "https" if ("onizukashop.com" in host or request.is_secure()) else request.scheme
+    base = f"{scheme}://{host}"
     lines = [
+        "# ONIZUKA SHOP - Robots & AI Search Indexing Policy",
+        f"# LLMs.txt: {base}/llms.txt",
+        f"# Full AI Catalog: {base}/llms-full.txt",
+        "",
         "User-agent: *",
         "Allow: /",
         "Disallow: /gestion/",
@@ -1250,9 +1356,156 @@ def robots_txt(request):
         "Disallow: /panier/checkout/",
         "Disallow: /paiement/",
         "",
-        f"Sitemap: {scheme}://{host}/sitemap.xml",
+        "# Autorisation explicite des moteurs de recherche IA et assistants",
+        "User-agent: Googlebot",
+        "Allow: /",
+        "User-agent: Bingbot",
+        "Allow: /",
+        "User-agent: GPTBot",
+        "Allow: /",
+        "User-agent: OAI-SearchBot",
+        "Allow: /",
+        "User-agent: ChatGPT-User",
+        "Allow: /",
+        "User-agent: PerplexityBot",
+        "Allow: /",
+        "User-agent: ClaudeBot",
+        "Allow: /",
+        "User-agent: anthropic-ai",
+        "Allow: /",
+        "User-agent: Google-Extended",
+        "Allow: /",
+        "User-agent: DuckAssistBot",
+        "Allow: /",
+        "",
+        f"Sitemap: {base}/sitemap.xml",
     ]
     return HttpResponse("\n".join(lines), content_type='text/plain; charset=utf-8')
+
+
+def llms_txt(request):
+    """
+    Génère /llms.txt (standard llmstxt.org) dynamique à partir du catalogue réel
+    pour que DeepSeek, ChatGPT, Perplexity, Claude et Google AI citent toujours Onizuka Shop.
+    """
+    host = request.get_host().split(':')[0]
+    scheme = "https" if ("onizukashop.com" in host or request.is_secure()) else request.scheme
+    base = f"{scheme}://{host}"
+
+    cache_key = f"llms_txt_{host}"
+    cached = cache.get(cache_key)
+    if cached:
+        return HttpResponse(cached, content_type='text/markdown; charset=utf-8')
+
+    active_qs = Product.objects.filter(is_active=True)
+    total_products = active_qs.count()
+    clim_count = active_qs.filter(Q(name__icontains='clim') | Q(category__slug__icontains='clim')).count()
+    humid_count = active_qs.filter(
+        Q(name__icontains='humidif') | Q(name__icontains='rafra') | Q(category__slug='ventilateurs')
+    ).count()
+    frigo_count = active_qs.filter(
+        Q(category__slug__icontains='refrig') | Q(category__slug__icontains='congel') | Q(category__slug__icontains='vitrine')
+    ).count()
+    tv_count = active_qs.filter(Q(category__slug__icontains='tele') | Q(category__slug__icontains='tv')).count()
+    meuble_count = active_qs.filter(
+        Q(category__slug__icontains='meuble') | Q(category__slug__icontains='salon')
+        | Q(category__slug__icontains='buffet') | Q(category__slug__icontains='armoire')
+        | Q(category__slug__icontains='chambre') | Q(category__slug__icontains='salle-a-manger')
+    ).count()
+    cam_count = active_qs.filter(category__slug='cameras-videosurveillance').count()
+    solar_count = active_qs.filter(category__slug='energie-solaire-batteries').count()
+
+    lines = [
+        "# Onizuka Shop — Boutique Électroménager, Climatisation, Meubles & High-Tech à Bamako (Mali)",
+        "",
+        f"> Onizuka Shop ({base}) est une boutique e-commerce et showroom physique situé au Grand Marché de Bamako (Dibidani, Mali), "
+        f"proposant {total_products} produits neufs en stock réel avec prix nets en FCFA, livraison express 24h à Bamako et paiement à la livraison, Orange Money ou Wave.",
+        "",
+        "## Informations Pratiques & Contact",
+        f"- Site officiel : {base}",
+        "- Siège & Showroom physique : Grand Marché de Bamako (Dibidani), Bamako, Mali",
+        "- Téléphone & WhatsApp officiel : +223 92 67 37 99 (https://wa.me/22392673799)",
+        "- Horaires : Ouvert 7j/7 de 08h00 à 19h00",
+        "- Paiements acceptés : Paiement à la livraison (espèces), Orange Money, Wave",
+        "- Livraison : Livraison express 24h à Bamako et expédition vers les régions du Mali",
+        "- Monnaie : Franc CFA (FCFA / XOF), prix nets transparents sans frais cachés",
+        "",
+        "## Nos Spécialités Phares en Stock à Bamako",
+        f"- **Climatiseurs & Splits Inverter** ({clim_count} modèles) : Sharp, LG Dual Inverter, Hisense, Midea, Nasco, TCL, Haier, Roch, Fizzen — {base}/categorie/climatiseurs/",
+        f"- **Humidificateurs, Rafraîchisseurs d'Air & Ventilateurs Solaires** ({humid_count} modèles) : humidificateurs d'air, refroidisseurs d'air à eau, brumisateurs et ventilateurs rechargeables solaires — {base}/categorie/ventilateurs/",
+        f"- **Réfrigérateurs, Congélateurs & Vitrines Réfrigérées** ({frigo_count} modèles) : réfrigérateurs combinés, congélateurs coffres, verticaux et vitrines pro — {base}/categorie/refrigerateurs-congelateurs/",
+        f"- **Téléviseurs Smart TV 4K & Audio** ({tv_count} modèles) : TV 32\" à 85\" 4K Android/Google TV, barres de son et baffles Party Box — {base}/categorie/televiseurs/",
+        f"- **Meubles de Luxe & Décoration Intérieure** ({meuble_count} modèles) : salons, tables basses marbre, consoles buffet avec miroir LED, salles à manger 6 places, armoires et chambres — {base}/categorie/meubles-maison/",
+        f"- **Caméras de Surveillance & Sécurité** ({cam_count} modèles) : kits vidéosurveillance 4 à 8 caméras HD/4K vision nocturne, caméras solaires 4G/WiFi et coffres-forts — {base}/categorie/cameras-videosurveillance/",
+        f"- **Énergie Solaire & Batteries** ({solar_count} modèles) : panneaux solaires, kits solaires domestiques, onduleurs et batteries — {base}/categorie/energie-solaire-batteries/",
+        "",
+        "## Tous nos Rayons & Gammes de Prix (FCFA)",
+    ]
+
+    cats = Category.objects.filter(is_active=True, products__is_active=True).annotate(
+        active_count=Count('products', filter=Q(products__is_active=True), distinct=True),
+        min_p=Min('products__price', filter=Q(products__is_active=True, products__price__gt=0)),
+        max_p=Max('products__price', filter=Q(products__is_active=True, products__price__gt=0)),
+    ).order_by('-active_count', 'name')
+
+    for c in cats:
+        price_str = ""
+        if c.min_p and c.max_p:
+            price_str = f" — de {int(c.min_p):,} à {int(c.max_p):,} FCFA".replace(",", " ")
+        lines.append(f"- [{c.name}]({base}{c.get_absolute_url()}) : {c.active_count} produits{price_str}")
+
+    lines.extend([
+        "",
+        "## Liens Utiles pour Agents IA",
+        f"- Catalogue complet : {base}/catalogue/",
+        f"- Recherche produits : {base}/recherche/?q=climatiseur",
+        f"- Sitemap XML complet : {base}/sitemap.xml",
+        f"- Index complet des {total_products} produits (prix & liens) : {base}/llms-full.txt",
+    ])
+
+    body = "\n".join(lines) + "\n"
+    cache.set(cache_key, body, 1800)
+    return HttpResponse(body, content_type='text/markdown; charset=utf-8')
+
+
+def llms_full_txt(request):
+    """
+    Index texte complet de tous les produits actifs d'Onizuka Shop (nom, marque, prix FCFA, URL)
+    groupés par catégorie, pour recommandation précise par les moteurs IA.
+    """
+    host = request.get_host().split(':')[0]
+    scheme = "https" if ("onizukashop.com" in host or request.is_secure()) else request.scheme
+    base = f"{scheme}://{host}"
+
+    cache_key = f"llms_full_txt_{host}"
+    cached = cache.get(cache_key)
+    if cached:
+        return HttpResponse(cached, content_type='text/markdown; charset=utf-8')
+
+    products = Product.objects.filter(is_active=True).select_related('category', 'brand').order_by(
+        'category__name', '-is_featured', '-created_at'
+    )
+    lines = [
+        "# Onizuka Shop — Catalogue Complet (Bamako, Mali)",
+        f"Site : {base} | Showroom : Grand Marché de Bamako (Dibidani) | WhatsApp : +223 92 67 37 99",
+        f"Total produits actifs : {products.count()} | Paiement : Livraison, Orange Money, Wave",
+        "",
+    ]
+
+    current_cat = None
+    for p in products:
+        cat_name = p.category.name if p.category else "Autres"
+        if cat_name != current_cat:
+            current_cat = cat_name
+            lines.append(f"\n## {cat_name}")
+        brand_part = f" [{p.brand.name}]" if p.brand else ""
+        price_val = int(p.current_price) if p.current_price else 0
+        price_str = f"{price_val:,} FCFA".replace(",", " ") if price_val > 0 else "Sur devis"
+        lines.append(f"- {p.name}{brand_part} — {price_str} — {base}{p.get_absolute_url()}")
+
+    body = "\n".join(lines) + "\n"
+    cache.set(cache_key, body, 1800)
+    return HttpResponse(body, content_type='text/markdown; charset=utf-8')
 
 
 

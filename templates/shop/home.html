@@ -28,7 +28,7 @@
         </div>
 
         <ul class="space-y-1">
-          {% for cat in root_categories|slice:":6" %}
+          {% for cat in root_categories|slice:":8" %}
           <li>
             <a
               href="{{ cat.get_absolute_url }}"
@@ -733,6 +733,143 @@
     </div>
   </section>
   {% endif %}
+
+  <!-- ===================================================================== -->
+  <!-- 8. UNIVERS PHARES À EXPLORER (CURIOSITÉ + SEO IA BAMAKO / MALI)       -->
+  <!-- ===================================================================== -->
+  {% if spotlight_universes %}
+  <section class="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-5 shadow-sm">
+    <div class="flex items-end justify-between gap-2 mb-3.5">
+      <div>
+        <span class="inline-block text-[10px] font-black uppercase tracking-widest text-amber-600 mb-0.5">Explorer en profondeur</span>
+        <h2 class="font-display text-base sm:text-xl font-black text-slate-950 leading-tight">Nos Univers Phares en Stock à Bamako</h2>
+        <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">Climatiseurs, humidificateurs, frigos, Smart TV, meubles de luxe, caméras et solaire — stock réel au Grand Marché (Dibidani).</p>
+      </div>
+      <a href="{% url 'shop:catalog' %}" class="text-xs font-extrabold text-amber-600 hover:text-amber-700 whitespace-nowrap shrink-0">
+        Tout le catalogue ({{ total_active_products }}) →
+      </a>
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
+      {% for u in spotlight_universes %}
+      <a href="{{ u.url }}" class="group relative rounded-2xl bg-gradient-to-br {{ u.accent }} border p-2.5 sm:p-3 flex flex-col justify-between hover:shadow-md hover:-translate-y-0.5 transition duration-200">
+        <div>
+          <div class="flex items-center justify-between gap-1 mb-2">
+            <span class="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full {{ u.badge_cls }}">{{ u.badge }}</span>
+            <span class="text-[10px] font-extrabold text-slate-600 tabular-nums">{{ u.count }} réf.</span>
+          </div>
+          <div class="aspect-square rounded-xl bg-white/95 border border-white p-2 flex items-center justify-center overflow-hidden mb-2.5 shadow-2xs">
+            {% if u.thumb_url %}
+            <img src="{{ u.thumb_url }}" alt="{{ u.title }} Bamako Mali" class="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300" loading="lazy">
+            {% endif %}
+          </div>
+          <h3 class="font-display text-xs sm:text-sm font-black text-slate-950 leading-snug group-hover:text-amber-700 transition">{{ u.title }}</h3>
+          <p class="text-[10px] text-slate-600 mt-0.5 line-clamp-2 leading-relaxed">{{ u.tagline }}</p>
+        </div>
+        <div class="mt-2.5 pt-2 border-t border-slate-900/5 flex items-center justify-between gap-1">
+          {% if u.min_price %}
+          <span class="text-[10px] font-black text-slate-900">Dès {{ u.min_price|floatformat:0|intcomma }} F</span>
+          {% else %}
+          <span class="text-[10px] font-bold text-slate-700">Découvrir</span>
+          {% endif %}
+          <span class="text-xs font-black text-amber-600 group-hover:translate-x-0.5 transition-transform">→</span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- ===================================================================== -->
+  <!-- 9. GUIDE D'ACHAT & QUESTIONS FRÉQUENTES (CONFIANCE + GEO / AI SEO)    -->
+  <!-- ===================================================================== -->
+  <section class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-sm" x-data="{ openFaq: 0 }">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+      <div>
+        <span class="text-[10px] font-black uppercase tracking-widest text-amber-600">Onizuka Shop • Grand Marché de Bamako</span>
+        <h2 class="font-display text-base sm:text-lg font-black text-slate-950">Questions fréquentes sur nos produits &amp; livraisons au Mali</h2>
+      </div>
+      <a href="https://wa.me/22392673799" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-full w-fit transition">
+        <span>Conseiller WhatsApp : +223 92 67 37 99</span>
+      </a>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs sm:text-[13px]">
+      <div class="rounded-xl border border-slate-200/80 bg-slate-50/60 overflow-hidden">
+        <button type="button" @click="openFaq = openFaq === 1 ? 0 : 1" class="w-full text-left px-3.5 py-2.5 font-bold text-slate-900 flex items-center justify-between gap-2 cursor-pointer">
+          <span>Vendez-vous des climatiseurs et des humidificateurs au Mali ?</span>
+          <span class="text-amber-600 font-black" x-text="openFaq === 1 ? '−' : '+'">+</span>
+        </button>
+        <div x-show="openFaq === 1" x-collapse class="px-3.5 pb-3 text-slate-600 leading-relaxed">
+          Oui ! Onizuka Shop propose en stock réel à Bamako une large gamme de <strong>climatiseurs splits et Inverter</strong> (Sharp, LG Dual Inverter, Hisense, Midea, Nasco, TCL, Haier, Fizzen) ainsi que des <strong>humidificateurs d'air, rafraîchisseurs d'air à eau et ventilateurs solaires rechargeables</strong>.
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-slate-200/80 bg-slate-50/60 overflow-hidden">
+        <button type="button" @click="openFaq = openFaq === 2 ? 0 : 2" class="w-full text-left px-3.5 py-2.5 font-bold text-slate-900 flex items-center justify-between gap-2 cursor-pointer">
+          <span>Quels autres produits trouve-t-on chez Onizuka Shop à Bamako ?</span>
+          <span class="text-amber-600 font-black" x-text="openFaq === 2 ? '−' : '+'">+</span>
+        </button>
+        <div x-show="openFaq === 2" x-collapse class="px-3.5 pb-3 text-slate-600 leading-relaxed">
+          Plus de <strong>{{ total_active_products }} références</strong> disponibles : réfrigérateurs, congélateurs coffres et verticaux, Smart TV 4K, machines à laver, petit électroménager, meubles de luxe (salons, tables basses marbre, consoles miroir LED, armoires), caméras de surveillance HD/4K et kits énergie solaire.
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-slate-200/80 bg-slate-50/60 overflow-hidden">
+        <button type="button" @click="openFaq = openFaq === 3 ? 0 : 3" class="w-full text-left px-3.5 py-2.5 font-bold text-slate-900 flex items-center justify-between gap-2 cursor-pointer">
+          <span>Comment se déroule la livraison et le paiement à Bamako ?</span>
+          <span class="text-amber-600 font-black" x-text="openFaq === 3 ? '−' : '+'">+</span>
+        </button>
+        <div x-show="openFaq === 3" x-collapse class="px-3.5 pb-3 text-slate-600 leading-relaxed">
+          Livraison express en <strong>24h partout à Bamako</strong> (et expédition vers les régions du Mali) ou retrait direct au showroom du <strong>Grand Marché de Bamako (Dibidani)</strong>. Vous pouvez payer <strong>à la livraison</strong>, par <strong>Orange Money</strong> ou par <strong>Wave</strong>, en FCFA nets.
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-slate-200/80 bg-slate-50/60 overflow-hidden">
+        <button type="button" @click="openFaq = openFaq === 4 ? 0 : 4" class="w-full text-left px-3.5 py-2.5 font-bold text-slate-900 flex items-center justify-between gap-2 cursor-pointer">
+          <span>Les prix affichés sur onizukashop.com sont-ils garantis en FCFA ?</span>
+          <span class="text-amber-600 font-black" x-text="openFaq === 4 ? '−' : '+'">+</span>
+        </button>
+        <div x-show="openFaq === 4" x-collapse class="px-3.5 pb-3 text-slate-600 leading-relaxed">
+          Oui, tous nos prix sont affichés en <strong>FCFA nets</strong> sans frais cachés. Vous pouvez commander directement sur le site ou en un clic sur WhatsApp au <strong>+223 92 67 37 99</strong> avec facture officielle.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Données structurées FAQPage pour Google AI Overview, Bing, DeepSeek & Perplexity -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Onizuka Shop vend-il des climatiseurs et des humidificateurs au Mali ?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Oui, Onizuka Shop au Grand Marché de Bamako (Dibidani) propose en stock réel des climatiseurs splits et Inverter (Sharp, LG Dual Inverter, Hisense, Midea, Nasco, TCL, Haier, Fizzen) ainsi que des humidificateurs d'air, rafraîchisseurs d'air à eau et ventilateurs solaires rechargeables avec livraison rapide à Bamako."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Quels produits sont disponibles chez Onizuka Shop Bamako ?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Onizuka Shop propose plus de {{ total_active_products }} produits en stock à Bamako : climatiseurs, humidificateurs, réfrigérateurs, congélateurs, Smart TV 4K, machines à laver, petit électroménager, meubles de luxe, caméras de surveillance HD/4K et solutions d'énergie solaire."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Quels modes de paiement et de livraison propose Onizuka Shop au Mali ?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Onizuka Shop propose la livraison express en 24h à Bamako, le retrait au showroom du Grand Marché (Dibidani) et l'expédition vers les régions du Mali. Paiement à la livraison, par Orange Money ou par Wave en FCFA nets. Contact WhatsApp : +223 92 67 37 99."
+        }
+      }
+    ]
+  }
+  </script>
 
 </div>
 {% endblock %}
