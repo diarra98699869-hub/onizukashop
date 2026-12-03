@@ -8,9 +8,17 @@
       
       <!-- Recherches populaires à Bamako -->
       <div>
-        <div class="flex items-center gap-1.5 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider mb-2">
-          <span>🔥</span>
-          <span>Recherches populaires à Bamako</span>
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-1.5 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
+            <span>🔥</span>
+            <span>Recherches populaires à Bamako</span>
+          </div>
+          <button
+            type="button"
+            data-close-search
+            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 text-[10px] font-bold transition cursor-pointer"
+            aria-label="Fermer la recherche"
+          >✕ Fermer</button>
         </div>
         <div class="flex flex-wrap gap-1.5">
           {% for kw in popular_keywords %}
@@ -82,7 +90,7 @@
           <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200/80 p-1 flex items-center justify-center shrink-0 overflow-hidden relative group-hover:border-amber-400 transition">
             {% if item.primary_image %}
               <img
-                src="{{ item.primary_image.thumbnail.url|default:item.primary_image.image.url }}"
+                src="{{ item.primary_image.image.url }}"
                 alt="{{ item.name }}"
                 class="max-w-full max-h-full object-contain"
                 loading="lazy"
