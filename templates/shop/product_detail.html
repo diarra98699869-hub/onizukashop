@@ -17,7 +17,7 @@
   <meta property="og:image:alt" content="{{ product.name }}">
   {% endif %}
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="{{ product.name }} • {{ product.current_price|floatformat:0|intcomma }} FCFA">
+  <meta name="twitter:title" content="{{ product.name }} • {% if product.current_price > 0 %}{{ product.current_price|floatformat:0|intcomma }} FCFA{% else %}Prix sur commande{% endif %}">
   <meta name="twitter:description" content="{{ product.short_description|default:product.description|striptags|truncatewords:25 }}">
   {% if product.primary_image %}
   <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{{ product.primary_image.image.url }}">
@@ -208,7 +208,7 @@
     unitPrice: {{ product.current_price|floatformat:0 }},
     get unitWithAddon() { return this.unitPrice + (this.withAddon ? this.addonPrice : 0); },
     get totalPrice() { return this.qty * this.unitWithAddon; },
-    formatPrice(num) { return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' FCFA'; },
+    formatPrice(num) { if (!num || num <= 0) return 'Prix sur commande'; return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' FCFA'; },
     addingToCart: false,
     addedToCart: false,
     init() {
@@ -493,7 +493,7 @@
           <div class="flex items-baseline justify-between gap-2 flex-wrap">
             <div class="flex items-baseline gap-2 flex-wrap">
               <span class="font-display text-2xl sm:text-3xl font-black text-amber-400 tracking-tight" x-text="formatPrice(unitWithAddon)">
-                {{ product.current_price|floatformat:0|intcomma }} FCFA
+                {% if product.current_price > 0 %}{{ product.current_price|floatformat:0|intcomma }} FCFA{% else %}Prix sur commande{% endif %}
               </span>
               {% if product.is_on_sale %}
               <span class="text-xs sm:text-sm text-slate-400 line-through font-medium">
@@ -505,7 +505,7 @@
               {% endif %}
             </div>
             <span class="text-[10px] sm:text-xs font-bold text-emerald-300">
-              {% if product.is_in_stock %}En stock Bamako{% else %}Sur commande{% endif %}
+              {% if product.current_price <= 0 %}Sur commande{% elif product.is_in_stock %}En stock Bamako{% else %}Sur commande{% endif %}
             </span>
           </div>
           <p class="text-[11px] text-slate-300 mt-1">
@@ -762,7 +762,7 @@
           {% endif %}
         </div>
         <p class="text-[11px] font-semibold text-slate-800 truncate">{{ rvp.name }}</p>
-        <p class="font-display text-xs font-black text-amber-600 mt-0.5">{{ rvp.current_price|floatformat:0|intcomma }} F</p>
+        <p class="font-display text-xs font-black text-amber-600 mt-0.5">{% if rvp.current_price > 0 %}{{ rvp.current_price|floatformat:0|intcomma }} F{% else %}Prix sur commande{% endif %}</p>
       </a>
       {% endfor %}
     </div>

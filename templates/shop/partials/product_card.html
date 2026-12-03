@@ -106,7 +106,7 @@
         {% else %}
         <div class="flex items-baseline gap-1 flex-wrap">
           <span class="text-xs font-black text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200/80">
-            Prix sur demande
+            Prix sur commande
           </span>
         </div>
         {% endif %}
@@ -151,7 +151,7 @@
 
       <!-- Commande Directe WhatsApp 1-Tap depuis la carte (avec Lien Fiche Produit pour Aperçu Photo WhatsApp) -->
       <a
-        href="https://wa.me/{{ shop_settings.whatsapp_raw|default:'22392673799' }}?text={{ 'Bonjour ONIZUKA SHOP, je souhaite commander :'|urlencode }}%0A*{{ product.name|urlencode }}*%0A{{ 'Prix : '|urlencode }}*{{ product.current_price|floatformat:0|intcomma|urlencode }}%20FCFA*%0A{{ 'Réf : '|urlencode }}{{ product.sku|urlencode }}%0A{{ 'Lien & Photo : '|urlencode }}{{ request.scheme }}://{{ request.get_host }}{{ product.get_absolute_url }}"
+        href="https://wa.me/{{ shop_settings.whatsapp_raw|default:'22392673799' }}?text={{ 'Bonjour ONIZUKA SHOP, je souhaite commander :'|urlencode }}%0A*{{ product.name|urlencode }}*%0A{% if product.current_price > 0 %}{{ 'Prix : '|urlencode }}*{{ product.current_price|floatformat:0|intcomma|urlencode }}%20FCFA*{% else %}{{ 'Prix sur commande (demande de devis)'|urlencode }}{% endif %}%0A{{ 'Réf : '|urlencode }}{{ product.sku|urlencode }}%0A{{ 'Lien & Photo : '|urlencode }}{{ request.scheme }}://{{ request.get_host }}{{ product.get_absolute_url }}"
         target="_blank"
         rel="noopener"
         onclick="if(window.trackMetaEvent){window.trackMetaEvent('Contact',{content_name:'{{ product.name|escapejs }}',content_ids:['{{ product.sku|default:product.id|escapejs }}'],content_type:'product',value:{{ product.current_price|floatformat:0 }},currency:'XOF'});}"
