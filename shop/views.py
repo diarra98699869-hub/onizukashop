@@ -218,7 +218,7 @@ def home(request):
         })
 
     # Sections d'accueil mises en cache 10 min (élimine ~15 requêtes SQL par visiteur)
-    cached_sections = cache.get('home_cached_sections_v3')
+    cached_sections = cache.get('home_cached_sections_v4')
     if cached_sections is None:
         # Hero multi-univers : garantit que nos univers les plus recherchés à Bamako
         # (Climatiseurs, Humidificateurs/Ventilateurs, Réfrigérateurs/Congélateurs, Smart TV, Meubles Luxe, Sécurité/Solaire)
@@ -429,6 +429,15 @@ def home(request):
         brands = list(Brand.objects.filter(is_active=True, products__is_active=True).distinct().order_by('name')[:16])
         total_active_products = Product.objects.filter(is_active=True).count()
 
+        # Produits sur commande / Prix sur demande (écrin prestige dédié sur la page d'accueil)
+        custom_order_products = list(
+            Product.objects.filter(
+                is_active=True, images__isnull=False
+            ).filter(
+                Q(price=0) | Q(category__slug='fauteuil-sur-commande')
+            ).select_related('brand', 'category').prefetch_related('images').distinct().order_by('-created_at')[:8]
+        )
+
         # Produits avec démonstration vidéo
         video_products = list(
             Product.objects.filter(is_active=True)
@@ -444,18 +453,20 @@ def home(request):
             'featured_products': featured_products,
             'new_products': new_products,
             'sale_products': sale_products,
+            'custom_order_products': custom_order_products,
             'video_products': video_products,
             'root_categories': root_categories,
             'brands': brands,
             'total_active_products': total_active_products,
         }
-        cache.set('home_cached_sections_v3', cached_sections, 600)
+        cache.set('home_cached_sections_v4', cached_sections, 600)
 
     hero_products = cached_sections['hero_products']
     spotlight_universes = cached_sections['spotlight_universes']
     featured_products = cached_sections['featured_products']
     new_products = cached_sections['new_products']
     sale_products = cached_sections['sale_products']
+    custom_order_products = cached_sections['custom_order_products']
     video_products = cached_sections['video_products']
     root_categories = cached_sections['root_categories']
     brands = cached_sections['brands']
@@ -477,6 +488,7 @@ def home(request):
         'featured_products': featured_products,
         'new_products': new_products,
         'sale_products': sale_products,
+        'custom_order_products': custom_order_products,
         'video_products': video_products,
         'recently_viewed_products': recently_viewed_products,
         'feed_products': feed_page,

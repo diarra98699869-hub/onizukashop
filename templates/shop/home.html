@@ -383,24 +383,35 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- 2. MATRICE D'ICÔNES RAYONS (GRILLE SYMÉTRIQUE 4x2 MOBILE / 8 DESKTOP) -->
+  <!-- 2. MATRICE D'ICÔNES RAYONS (2 RANGÉES COMPACTES GLISSANTES MOBILE)    -->
   <!-- ===================================================================== -->
   <section class="bg-white rounded-2xl border border-slate-200/85 p-3 sm:p-4 shadow-2xs">
-    <div class="grid grid-cols-4 sm:grid-cols-8 gap-x-2 gap-y-3 sm:gap-3">
+    <div class="flex items-center justify-between mb-2 sm:mb-2.5 px-0.5">
+      <div class="flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+        <span class="text-[10px] sm:text-xs font-black uppercase tracking-wider text-slate-500">Nos Rayons ({{ root_categories|length }})</span>
+      </div>
+      <span class="sm:hidden text-[10px] font-bold text-amber-600 flex items-center gap-0.5">
+        <span>Glisser</span>
+        <span>→</span>
+      </span>
+    </div>
 
-      {% for cat in root_categories|slice:":5" %}
+    <div class="grid grid-rows-2 grid-flow-col auto-cols-[74px] sm:auto-cols-[96px] gap-x-2 gap-y-2.5 sm:gap-3 overflow-x-auto no-scrollbar pb-0.5">
+
+      {% for cat in root_categories|slice:":15" %}
       <a
         href="{{ cat.get_absolute_url }}"
         class="flex flex-col items-center text-center group active:scale-95 transition select-none"
       >
-        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white ring-1 ring-slate-200/90 group-hover:ring-2 group-hover:ring-amber-400 shadow-2xs group-hover:shadow-sm p-1.5 flex items-center justify-center overflow-hidden transition">
+        <div class="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-slate-50/70 group-hover:bg-white ring-1 ring-slate-200/90 group-hover:ring-2 group-hover:ring-amber-400 shadow-2xs group-hover:shadow-sm p-1.5 flex items-center justify-center overflow-hidden transition">
           {% if cat.thumb_url %}
           <img src="{{ cat.thumb_url }}" alt="{{ cat.short_name }}" class="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform" loading="lazy">
           {% else %}
           <span class="font-display font-black text-sm text-amber-600">{{ cat.name|slice:":1" }}</span>
           {% endif %}
         </div>
-        <span class="mt-1.5 text-[10px] sm:text-xs font-bold text-slate-800 group-hover:text-amber-600 leading-tight line-clamp-1 w-full">
+        <span class="mt-1 text-[10px] sm:text-[11px] font-bold text-slate-800 group-hover:text-amber-600 leading-tight line-clamp-1 w-full">
           {{ cat.short_name }}
         </span>
       </a>
@@ -416,18 +427,18 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z"/>
           </svg>
         </div>
-        <span class="mt-1.5 text-[10px] sm:text-xs font-extrabold text-slate-800 group-hover:text-amber-600 leading-tight line-clamp-1">Nouveautés</span>
+        <span class="mt-1 text-[10px] sm:text-[11px] font-extrabold text-slate-800 group-hover:text-amber-600 leading-tight line-clamp-1">Nouveautés</span>
       </a>
 
-      <!-- Tuile Offres Flash -->
+      <!-- Tuile Sur Commande VIP -->
       <a
-        href="{% url 'shop:catalog' %}?en_promo=true"
+        href="#atelier-sur-commande"
         class="flex flex-col items-center text-center group active:scale-95 transition select-none"
       >
-        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-rose-50 ring-1 ring-rose-200 group-hover:bg-rose-600 group-hover:text-white flex items-center justify-center text-rose-600 font-display font-black text-sm sm:text-base shadow-2xs transition">
-          -%
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-amber-500 to-yellow-600 ring-1 ring-amber-400/70 flex items-center justify-center text-slate-950 font-display font-black text-base shadow-xs transition">
+          ★
         </div>
-        <span class="mt-1.5 text-[10px] sm:text-xs font-extrabold text-rose-600 leading-tight line-clamp-1">Promos</span>
+        <span class="mt-1 text-[10px] sm:text-[11px] font-extrabold text-amber-700 leading-tight line-clamp-1">Sur Commande</span>
       </a>
 
       <!-- Tuile Tout le Stock -->
@@ -443,7 +454,7 @@
             <rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>
           </svg>
         </div>
-        <span class="mt-1.5 text-[10px] sm:text-xs font-extrabold text-slate-900 leading-tight line-clamp-1">Tout ({{ total_active_products }})</span>
+        <span class="mt-1 text-[10px] sm:text-[11px] font-extrabold text-slate-900 leading-tight line-clamp-1">Tout ({{ total_active_products }})</span>
       </a>
 
     </div>
@@ -593,6 +604,76 @@
     </div>
 
   </section>
+
+  <!-- ===================================================================== -->
+  <!-- 4A. ÉCRIN PRESTIGE — ATELIER & SALONS SUR COMMANDE (SUR MESURE VIP)   -->
+  <!-- ===================================================================== -->
+  {% if custom_order_products %}
+  <section id="atelier-sur-commande" class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#090b10] via-[#131722] to-[#1e170a] text-white border border-amber-400/35 p-3.5 sm:p-5 shadow-lg">
+    <!-- Halo doré luxe en arrière-plan -->
+    <div class="pointer-events-none absolute -top-20 -right-20 w-64 h-64 rounded-full bg-amber-500/15 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-24 -left-16 w-56 h-56 rounded-full bg-yellow-400/10 blur-3xl"></div>
+
+    <div class="relative flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-3.5">
+      <div>
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-[10px] font-black uppercase tracking-widest mb-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+          <span>Atelier Sur Mesure • Prestige Bamako</span>
+        </div>
+        <h2 class="font-display text-base sm:text-xl font-black text-white leading-tight">
+          Collections d'Exception <span class="text-amber-400">Sur Commande</span>
+        </h2>
+        <p class="text-[11px] sm:text-xs text-slate-300 mt-0.5">
+          Salons 7 places, pièces de créateur et personnalisation coloris &amp; dimensions — devis express sur WhatsApp.
+        </p>
+      </div>
+      <a
+        href="/categorie/fauteuil-sur-commande/"
+        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] w-fit shrink-0 transition shadow-sm"
+      >
+        <span>Voir tout sur commande</span>
+        <span>→</span>
+      </a>
+    </div>
+
+    <div class="relative flex gap-3 overflow-x-auto no-scrollbar pb-1">
+      {% for cp in custom_order_products %}
+      <a
+        href="{{ cp.get_absolute_url }}"
+        class="group w-[210px] sm:w-[250px] shrink-0 rounded-2xl bg-white/[0.05] hover:bg-white/[0.10] border border-white/10 hover:border-amber-400/60 overflow-hidden flex flex-col justify-between transition duration-300 shadow-md"
+      >
+        <div class="relative aspect-[4/3] bg-slate-900 overflow-hidden">
+          {% if cp.primary_image %}
+          <img
+            src="{{ cp.primary_image.image.url }}"
+            alt="{{ cp.name }}"
+            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            loading="lazy"
+          >
+          {% endif %}
+          <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent"></div>
+          <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-md border border-amber-400/50 text-amber-300 text-[9px] font-black uppercase tracking-wider">
+            ★ Sur commande
+          </span>
+        </div>
+
+        <div class="p-3 flex-1 flex flex-col justify-between gap-2">
+          <div>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-amber-400/90 truncate">{{ cp.category.short_name }}</p>
+            <h3 class="text-xs sm:text-[13px] font-bold text-white group-hover:text-amber-300 line-clamp-2 leading-snug mt-0.5 transition">
+              {{ cp.name }}
+            </h3>
+          </div>
+          <div class="pt-2 border-t border-white/10 flex items-center justify-between gap-2">
+            <span class="text-[11px] font-black text-amber-300">Devis &amp; Prix sur demande</span>
+            <span class="w-6 h-6 rounded-full bg-amber-400/20 group-hover:bg-amber-400 text-amber-300 group-hover:text-slate-950 flex items-center justify-center text-xs font-black transition">→</span>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
 
   <!-- ===================================================================== -->
   <!-- 4B. DÉMONSTRATIONS VIDÉO EN MAGASIN (MEUBLES, DÉCO & ÉLECTROMÉNAGER)  -->
