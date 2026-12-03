@@ -2665,7 +2665,7 @@ def catalog_config_view(request):
         c.children_count = c.children.count()
         c.can_delete = (c.total_count == 0 and c.children_count == 0)
         c.is_root = (c.parent_id is None)
-        if c.is_root:
+        if c.is_root and c.is_active:
             c.menu_position = root_idx
             root_idx += 1
             root_categories.append(c)

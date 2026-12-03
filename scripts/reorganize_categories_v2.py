@@ -207,9 +207,14 @@ def run():
             target = m_commode
         elif any(k in n for k in ['armoire', 'dressing', 'garde-robe']):
             target = m_armoire
+        elif any(k in n for k in ['fauteuil', 'canape', 'salon complet', 'salon 7 places', 'salon 5 places', 'salon d\'angle', 'salon moderne', 'salon luxe', 'divan', 'sofa']) and 'bureau' not in n:
+            if any(k in n for k in ['sur commande', 'sur mesure', 'commande']):
+                target = m_fauteuil_cmd
+            else:
+                target = m_fauteuil_imp
         elif ('table basse' in n and ('meuble tv' in n or 'table tv' in n)) or ('ensemble salon' in n and 'table' in n):
             target = m_tb_tv_complet
-        elif any(k in n for k in ['table basse', 'table d\'appoint', 'table d appoint', 'gueridon']):
+        elif any(k in n for k in ['table basse', 'table d\'appoint', 'table d appoint', 'table de coin', 'gueridon']):
             target = m_tb_simple
         elif any(k in n for k in ['meuble tv', 'table tv', 'amenagement deco meuble tv']):
             target = m_tv_simple
@@ -220,11 +225,6 @@ def run():
                 target = m_lit_complet
             else:
                 target = m_lit_simple
-        elif any(k in n for k in ['fauteuil', 'canape', 'salon complet', 'salon 7 places', 'salon 5 places', 'salon d\'angle', 'salon moderne', 'salon luxe', 'divan', 'sofa']):
-            if any(k in n for k in ['sur commande', 'sur mesure', 'commande']):
-                target = m_fauteuil_cmd
-            else:
-                target = m_fauteuil_imp
 
         # H. Fallback pour anciens slugs qui vont être désactivés
         if target is None:
@@ -251,12 +251,16 @@ def run():
             p.save(update_fields=['category'])
             moved += 1
 
-    # 6. Désactiver proprement toutes les anciennes catégories doublons/vides
+    # 6. Supprimer définitivement les anciennes catégories doublons/vides (0 produit attaché)
+    deleted_slugs = []
     deactivated = []
-    for c in Category.objects.all():
+    for c in list(Category.objects.all()):
         if c.slug not in keep_slugs:
-            remaining = Product.objects.filter(category=c, is_active=True).count()
-            if remaining == 0 and c.is_active:
+            total_attached = Product.objects.filter(category=c).count()
+            if total_attached == 0:
+                deleted_slugs.append(c.slug)
+                c.delete()
+            elif c.is_active:
                 c.is_active = False
                 c.parent = None
                 c.save()
@@ -267,7 +271,9 @@ def run():
     cache.clear()
 
     print(f'Produits reclassés : {moved}')
-    print(f'Anciennes catégories doublons désactivées ({len(deactivated)}) : {deactivated}')
+    print(f'Anciennes catégories vides supprimées ({len(deleted_slugs)}) : {deleted_slugs}')
+    if deactivated:
+        print(f'Anciennes catégories désactivées ({len(deactivated)}) : {deactivated}')
     print('\n=== NOUVELLE ARBORESCENCE ACTIVE ===')
     for c in Category.objects.filter(is_active=True).order_by('tree_id', 'lft'):
         direct = Product.objects.filter(category=c, is_active=True).count()
