@@ -558,7 +558,7 @@
             {% endif %}
           </div>
           <p class="mt-1.5 font-display text-[11px] sm:text-xs font-black text-slate-900 whitespace-nowrap truncate">
-            {{ fp.current_price|floatformat:0|intcomma }} F
+            {% if fp.current_price > 0 %}{{ fp.current_price|floatformat:0|intcomma }} F{% else %}<span class="text-amber-600">Sur demande</span>{% endif %}
           </p>
           <p class="text-[10px] text-slate-500 truncate">{{ fp.brand.name|default:fp.name }}</p>
         </a>
@@ -584,7 +584,7 @@
             {% endif %}
           </div>
           <p class="mt-1.5 font-display text-[11px] sm:text-xs font-black text-slate-900 whitespace-nowrap truncate">
-            {{ np.current_price|floatformat:0|intcomma }} F
+            {% if np.current_price > 0 %}{{ np.current_price|floatformat:0|intcomma }} F{% else %}<span class="text-amber-600">Sur demande</span>{% endif %}
           </p>
           <p class="text-[10px] text-slate-500 truncate">{{ np.brand.name|default:np.name }}</p>
         </a>
@@ -625,7 +625,7 @@
         </div>
         <div>
           <p class="text-[11px] font-semibold text-white line-clamp-1">{{ vp.name }}</p>
-          <p class="font-display text-xs sm:text-sm font-black text-amber-400 mt-0.5">{{ vp.current_price|floatformat:0|intcomma }} F</p>
+          <p class="font-display text-xs sm:text-sm font-black text-amber-400 mt-0.5">{% if vp.current_price > 0 %}{{ vp.current_price|floatformat:0|intcomma }} F{% else %}Sur demande{% endif %}</p>
         </div>
       </a>
       {% endfor %}
@@ -727,7 +727,7 @@
           {% endif %}
         </div>
         <p class="text-[11px] font-semibold text-slate-800 truncate">{{ rvp.name }}</p>
-        <p class="font-display text-xs font-black text-amber-600 mt-0.5">{{ rvp.current_price|floatformat:0|intcomma }} F</p>
+        <p class="font-display text-xs font-black text-amber-600 mt-0.5">{% if rvp.current_price > 0 %}{{ rvp.current_price|floatformat:0|intcomma }} F{% else %}Sur demande{% endif %}</p>
       </a>
       {% endfor %}
     </div>

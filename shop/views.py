@@ -218,7 +218,7 @@ def home(request):
         })
 
     # Sections d'accueil mises en cache 10 min (élimine ~15 requêtes SQL par visiteur)
-    cached_sections = cache.get('home_cached_sections_v2')
+    cached_sections = cache.get('home_cached_sections_v3')
     if cached_sections is None:
         # Hero multi-univers : garantit que nos univers les plus recherchés à Bamako
         # (Climatiseurs, Humidificateurs/Ventilateurs, Réfrigérateurs/Congélateurs, Smart TV, Meubles Luxe, Sécurité/Solaire)
@@ -336,18 +336,41 @@ def home(request):
                 'thumb_url': f"{dj_settings.MEDIA_URL}{sample_img}" if sample_img else '',
             })
 
-        # Offres Flash / SuperDeals (produits remisés en priorité, complétés par un panaché multi-rayons)
+        # Offres Flash / SuperDeals, Meilleures Ventes & Nouveaux Arrivages :
+        # Toujours avec prix affiché (price__gt=0), diversifiés par catégorie et sans doublons entre les 2 blocs !
         sale_products = list(Product.objects.filter(
-            in_stock_q, sale_price__isnull=False
+            in_stock_q, price__gt=0, sale_price__isnull=False
         ).select_related('brand', 'category').prefetch_related('images').order_by('-created_at')[:10])
 
-        featured_products = list(Product.objects.filter(
-            in_stock_q, is_featured=True
-        ).select_related('brand', 'category').prefetch_related('images').order_by('-created_at')[:12])
+        featured_pool = list(Product.objects.filter(
+            in_stock_q, price__gt=0, is_featured=True, images__isnull=False
+        ).select_related('brand', 'category').prefetch_related('images').distinct().order_by('-created_at')[:40])
 
-        new_products = list(Product.objects.filter(
-            in_stock_q
-        ).select_related('brand', 'category').prefetch_related('images').order_by('-created_at')[:10])
+        new_pool = list(Product.objects.filter(
+            in_stock_q, price__gt=0, images__isnull=False
+        ).select_related('brand', 'category').prefetch_related('images').distinct().order_by('-created_at')[:40])
+
+        def pick_diverse(pool, target, exclude_ids=None):
+            exclude_ids = set(exclude_ids or ())
+            chosen = []
+            used_cats = set()
+            for p in pool:
+                if p.id in exclude_ids:
+                    continue
+                if p.category_id not in used_cats:
+                    chosen.append(p)
+                    used_cats.add(p.category_id)
+                    exclude_ids.add(p.id)
+                if len(chosen) >= target:
+                    break
+            if len(chosen) < target:
+                for p in pool:
+                    if p.id not in exclude_ids:
+                        chosen.append(p)
+                        exclude_ids.add(p.id)
+                    if len(chosen) >= target:
+                        break
+            return chosen
 
         # Pool diversifié (1 par catégorie à tour de rôle) pour éviter d'aligner 5 produits identiques
         diverse_pool = []
@@ -359,21 +382,24 @@ def home(request):
                 if item is not None:
                     diverse_pool.append(item)
 
-        def fill_up_to(items, target):
+        def fill_up_to(items, target, exclude_ids=None):
             if len(items) >= target:
                 return items[:target]
-            seen = {p.id for p in items}
+            seen = {p.id for p in items} | set(exclude_ids or ())
             extras = [p for p in diverse_pool if p.id not in seen]
             if len(items) + len(extras) < target:
-                more = list(Product.objects.filter(in_stock_q).exclude(
+                more = list(Product.objects.filter(in_stock_q, price__gt=0).exclude(
                     id__in=seen | {p.id for p in extras}
                 ).select_related('brand', 'category').prefetch_related('images')[:target])
                 extras.extend(more)
             return (items + extras)[:target]
 
         sale_products = fill_up_to(sale_products, 6)
-        featured_products = fill_up_to(featured_products[:3], 6)
-        new_products = fill_up_to(new_products[:3], 6)
+        featured_products = pick_diverse(featured_pool, 6)
+        featured_products = fill_up_to(featured_products, 6)
+        featured_ids = {p.id for p in featured_products[:3]}
+        new_products = pick_diverse(new_pool, 6, exclude_ids=featured_ids)
+        new_products = fill_up_to(new_products, 6, exclude_ids=featured_ids)
 
         # Catégories actives réelles pour la colonne latérale et les onglets (avec compteur produits exact)
         root_categories = list(Category.objects.filter(
@@ -423,7 +449,7 @@ def home(request):
             'brands': brands,
             'total_active_products': total_active_products,
         }
-        cache.set('home_cached_sections_v2', cached_sections, 600)
+        cache.set('home_cached_sections_v3', cached_sections, 600)
 
     hero_products = cached_sections['hero_products']
     spotlight_universes = cached_sections['spotlight_universes']
