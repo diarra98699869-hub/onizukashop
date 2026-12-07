@@ -931,4 +931,89 @@
   </script>
 
 </div>
+
+<!-- ========================================================================= -->
+<!-- POP-UP D'OUVERTURE BLACK FRIDAY (1 FOIS / 24H, AUTO-FIN LE 31 DÉCEMBRE)   -->
+<!-- ========================================================================= -->
+<div
+  x-data="{
+    bfOpen: false,
+    init() {
+      try {
+        const now = new Date();
+        // Désactivation automatique après le 31 décembre de l'année en cours (ou 2026)
+        const deadline = new Date(now.getFullYear(), 11, 31, 23, 59, 59);
+        if (now > deadline) return;
+        const key = 'onz_bf_popup_seen_v1';
+        const lastSeen = parseInt(localStorage.getItem(key) || '0', 10);
+        const oneDayMs = 24 * 60 * 60 * 1000;
+        if (!lastSeen || (Date.now() - lastSeen) > oneDayMs) {
+          setTimeout(() => { this.bfOpen = true; }, 450);
+        }
+      } catch (e) {}
+    },
+    closeBf() {
+      this.bfOpen = false;
+      try { localStorage.setItem('onz_bf_popup_seen_v1', String(Date.now())); } catch (e) {}
+    }
+  }"
+  x-show="bfOpen"
+  x-cloak
+  @keydown.escape.window="if (bfOpen) closeBf()"
+  class="fixed inset-0 z-[95] flex items-center justify-center p-3 sm:p-5"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Offre Black Friday Onizuka Shop jusqu'au 31 décembre"
+>
+  <!-- Fond sombre flouté -->
+  <div
+    x-show="bfOpen"
+    x-transition.opacity.duration.250ms
+    @click="closeBf()"
+    class="fixed inset-0 bg-black/75 backdrop-blur-xs"
+  ></div>
+
+  <!-- Carte Affiche Black Friday -->
+  <div
+    x-show="bfOpen"
+    x-transition:enter="transition ease-out duration-250"
+    x-transition:enter-start="opacity-0 scale-95 translate-y-2"
+    x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+    x-transition:leave="transition ease-in duration-150"
+    x-transition:leave-start="opacity-100 scale-100"
+    x-transition:leave-end="opacity-0 scale-95"
+    class="relative z-10 w-full max-w-[360px] sm:max-w-[410px] rounded-2xl overflow-hidden bg-[#0b0d12] border border-amber-400/40 shadow-2xl"
+  >
+    <!-- Bouton Fermer discret et accessible -->
+    <button
+      type="button"
+      @click="closeBf()"
+      aria-label="Fermer l'affiche"
+      class="absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-full bg-black/75 hover:bg-black text-white border border-white/25 flex items-center justify-center text-sm font-black shadow-md transition active:scale-95 cursor-pointer"
+    >✕</button>
+
+    <!-- Affiche officielle Black Friday -->
+    <a href="{% url 'shop:catalog' %}" @click="closeBf()" class="block">
+      <img
+        src="{% static 'images/black_friday_onizuka_2026.webp' %}"
+        alt="Black Friday Onizuka Shop Bamako — Réduction exceptionnelle sur tous les articles jusqu'au 31 décembre"
+        class="w-full h-auto max-h-[72vh] object-contain bg-black block"
+      >
+    </a>
+
+    <!-- Barre d'action rapide -->
+    <div class="p-2.5 sm:p-3 bg-[#0d0f15] border-t border-white/10 flex items-center gap-2">
+      <a
+        href="{% url 'shop:catalog' %}"
+        @click="closeBf()"
+        class="flex-1 py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-black text-xs sm:text-sm text-center shadow-sm transition active:scale-[0.98]"
+      >Profiter des offres →</a>
+      <button
+        type="button"
+        @click="closeBf()"
+        class="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-slate-300 text-xs font-bold transition cursor-pointer"
+      >Fermer</button>
+    </div>
+  </div>
+</div>
 {% endblock %}
