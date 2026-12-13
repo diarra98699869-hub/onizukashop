@@ -30,7 +30,8 @@ def csrf_failure(request, reason=""):
                 severity='medium',
                 action_taken="Requête POST rejetée (HTTP 403 CSRF)",
             )
-            record_and_alert_intrusion(summary)
+            # Bruit CSRF (bots POST / sans token) : bloqué & journalisé sans email
+            record_and_alert_intrusion(summary, send_email=False)
     except Exception:
         pass
 

@@ -34,7 +34,7 @@ LOCAL_SAFE_IPS = {'127.0.0.1', '::1', 'localhost'}
 HACKER_TOOLS_SIGNATURES = [
     (r'sqlmap', 'Outil d\'injection SQL automatisé (SQLMap)'),
     (r'nikto', 'Scanner de vulnérabilités Web (Nikto)'),
-    (r'nmap|nse', 'Scanner réseau & scripts Nmap'),
+    (r'\bnmap\b|nmap scripting engine', 'Scanner réseau & scripts Nmap'),
     (r'nuclei', 'Scanner d\'exploits automatisé (Nuclei)'),
     (r'acunetix|wvsc', 'Scanner de failles Web (Acunetix)'),
     (r'nessus|openvas', 'Scanner de vulnérabilités (Nessus/OpenVAS)'),
@@ -444,10 +444,13 @@ def _get_security_sender():
     return f"ONIZUKA SECURITY SHIELD <{addr}>"
 
 
-def record_and_alert_intrusion(summary, bypass_throttle=False, sync=False):
+def record_and_alert_intrusion(summary, bypass_throttle=False, sync=False, send_email=True):
     """
-    1. Enregistre l'incident de sécurité en base de données (`SecurityIncident`).
-    2. Envoie l'email d'alerte HTML + Texte à `admin@danayaplus.com` avec toutes les infos de l'attaquant.
+    1. Enregistre TOUJOURS l'incident de sécurité en base de données (`SecurityIncident`).
+    2. Envoie l'email d'alerte HTML + Texte à `admin@danayaplus.com` UNIQUEMENT pour les vraies
+       menaces ciblées (`send_email=True`), avec anti-flood par IP (1h) et plafond global (5/h).
+       Le bruit de fond des bots (scans phpinfo, wp-admin, scanners génériques, CSRF) reste
+       100% bloqué, auto-banni et journalisé sans saturer la boîte email.
     """
     def _worker():
         incident_obj = None
@@ -479,14 +482,27 @@ def record_and_alert_intrusion(summary, bypass_throttle=False, sync=False):
         except Exception as db_err:
             logger.error(f"[SECURITY] Échec sauvegarde BDD SecurityIncident: {db_err}")
 
-        # Anti-flood email : max 1 email par couple (IP, type d'attaque) toutes les 3 minutes (sauf si auto-ban ou test)
-        ip = summary['ip']
-        throttle_key = f"sec_mail_throttle_{ip}_{hashlib.md5(summary['attack_type'].encode('utf-8', 'ignore')).hexdigest()[:8]}"
-        if not bypass_throttle and not summary.get('ip_auto_banned') and cache.get(throttle_key):
-            logger.warning(f"[SECURITY] Alerte email regroupée (anti-spam actif pour {ip}) - Incident {summary['incident_id']}")
+        # Si l'événement est classé bruit de fond / bot automatisé -> journalisé & bloqué, sans email
+        if not send_email and not bypass_throttle:
+            logger.info(f"[SECURITY LOG ONLY] {summary['incident_id']} ({summary['attack_type']}) IP {summary['ip']} - bloqué sans email")
             return False
 
-        cache.set(throttle_key, True, timeout=180)
+        # Anti-flood email renforcé :
+        # 1) Max 1 email par IP par heure (tous types confondus)
+        # 2) Plafond global de 5 emails par heure pour éviter toute saturation en cas de vague de bots
+        ip = summary['ip']
+        ip_throttle_key = f"sec_mail_ip_1h_{ip}"
+        global_quota_key = "sec_mail_global_quota_1h"
+        if not bypass_throttle:
+            if cache.get(ip_throttle_key):
+                logger.info(f"[SECURITY] Alerte email regroupée (cooldown 1h actif pour {ip}) - Incident {summary['incident_id']}")
+                return False
+            global_sent = cache.get(global_quota_key, 0)
+            if global_sent >= 5:
+                logger.warning(f"[SECURITY] Plafond global 5 emails/h atteint - Incident {summary['incident_id']} journalisé sans email")
+                return False
+            cache.set(ip_throttle_key, True, timeout=3600)
+            cache.set(global_quota_key, global_sent + 1, timeout=3600)
 
         ban_tag = " [IP BANNIE]" if summary.get('ip_auto_banned') else ""
         subject = f"🚨 [INTRUSION ONIZUKA SHOP]{ban_tag} {summary['attack_type']} • IP {ip}"
@@ -651,12 +667,13 @@ class IntrusionDetectionMiddleware:
                     summary = collect_forensic_summary(
                         request,
                         attack_type=tool_label,
-                        details=f"Signature d'outil de piratage détectée dans l'en-tête User-Agent : '{user_agent[:180]}'",
-                        severity='critical',
+                        details=f"Signature d'outil automatisé détectée dans l'en-tête User-Agent : '{user_agent[:180]}'",
+                        severity='medium',
                         action_taken="Bloqué immédiatement (HTTP 403) + Bannissement IP 24h" if banned else "Bloqué immédiatement (HTTP 403)",
                         ip_auto_banned=banned,
                     )
-                    record_and_alert_intrusion(summary)
+                    # Bruit de fond de scanners Internet : bloqué, auto-banni et journalisé silencieusement (sans email)
+                    record_and_alert_intrusion(summary, send_email=False)
                     return _forbidden_shield_response(summary['incident_id'], banned=banned)
 
         # 2. Détection de sondes sur fichiers sensibles / panneaux cachés (.env, .git, wp-login, phpmyadmin...)
@@ -667,11 +684,12 @@ class IntrusionDetectionMiddleware:
                 request,
                 attack_type="Scan de vulnérabilités / Fichiers sensibles",
                 details=f"Tentative d'accès à une ressource sensible ou piège honeypot : {decoded_path}",
-                severity='high',
+                severity='medium',
                 action_taken="Bloqué (HTTP 403) + IP bannie 24h" if banned else "Bloqué (HTTP 403)",
                 ip_auto_banned=banned,
             )
-            record_and_alert_intrusion(summary)
+            # Bots automatiques scannant phpinfo / wp-admin / .env : bloqués & journalisés sans saturer les emails
+            record_and_alert_intrusion(summary, send_email=False)
             return _forbidden_shield_response(summary['incident_id'], banned=banned)
 
         # 3. Inspection approfondie de l'URL et des paramètres GET (décodés contre double-encodage URL et '+')
@@ -883,4 +901,5 @@ def on_user_login_failed_signal(sender, credentials, request, **kwargs):
             action_taken="IP bannie automatiquement pour 6h" if banned else "Tentative rejetée",
             ip_auto_banned=banned,
         )
-        record_and_alert_intrusion(summary, bypass_throttle=(ip_fails == 6))
+        # Ne pas envoyer d'email pour les bots qui échouent sur des comptes inexistants/clients : bloqué & journalisé
+        record_and_alert_intrusion(summary, send_email=False)
