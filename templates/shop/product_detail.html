@@ -201,9 +201,11 @@
     withAddon: false,
     addonLabel: '{{ addon.label|default:''|escapejs }}',
     addonPrice: {{ addon.price|default:0 }},
-    clientName: '{{ request.user.get_full_name|default:request.user.username|default:''|escapejs }}',
+    clientLastName: '{{ request.user.last_name|default:''|escapejs }}',
+    clientFirstName: '{{ request.user.first_name|default:''|escapejs }}',
     clientPhone: '{{ request.user.profile.phone|default:''|escapejs }}',
-    clientDistrict: 'Bamako',
+    clientDistrict: '',
+    waError: '',
     paymentChoice: 'Espèces à la livraison',
     unitPrice: {{ product.current_price|floatformat:0 }},
     get unitWithAddon() { return this.unitPrice + (this.withAddon ? this.addonPrice : 0); },
@@ -212,6 +214,13 @@
     addingToCart: false,
     addedToCart: false,
     init() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('onizuka_wa_client_v1') || '{}') || {};
+        if (!this.clientLastName && saved.lastName) this.clientLastName = saved.lastName;
+        if (!this.clientFirstName && saved.firstName) this.clientFirstName = saved.firstName;
+        if (!this.clientPhone && saved.phone) this.clientPhone = saved.phone;
+        if (!this.clientDistrict && saved.district) this.clientDistrict = saved.district;
+      } catch (e) {}
       if (typeof window.trackMetaEvent === 'function') {
         window.trackMetaEvent('ViewContent', {
           content_name: '{{ product.name|escapejs }}',
@@ -269,6 +278,30 @@
       });
     },
     openWhatsApp() {
+      this.waError = '';
+      const validator = window.OnizukaValidateWaClient || function(ln, fn, ph, dt) {
+        const l = (ln || '').trim(), f = (fn || '').trim(), p = (ph || '').trim(), d = (dt || '').trim();
+        const digits = p.replace(/\D/g, '');
+        if (l.length < 2) return { ok: false, message: 'Veuillez renseigner votre Nom.' };
+        if (f.length < 2) return { ok: false, message: 'Veuillez renseigner votre Prénom.' };
+        if (digits.length < 8 || /^(\d)\1+$/.test(digits)) return { ok: false, message: 'Veuillez renseigner un numéro de téléphone valide (au moins 8 chiffres).' };
+        if (d.length < 3) return { ok: false, message: 'Veuillez préciser votre Quartier.' };
+        return { ok: true, lastName: l, firstName: f, phone: p, district: d };
+      };
+      const check = validator(this.clientLastName, this.clientFirstName, this.clientPhone, this.clientDistrict);
+      if (!check.ok) {
+        this.waError = check.message;
+        return;
+      }
+      try {
+        localStorage.setItem('onizuka_wa_client_v1', JSON.stringify({
+          lastName: check.lastName,
+          firstName: check.firstName,
+          phone: check.phone,
+          district: check.district
+        }));
+      } catch (e) {}
+
       if (typeof window.trackMetaEvent === 'function') {
         window.trackMetaEvent('Contact', {
           content_name: '{{ product.name|escapejs }}',
@@ -290,14 +323,15 @@
                   optLine +
                   `*Montant Total :* ${this.formatPrice(this.totalPrice)}\n` +
                   `----------------------------------------\n` +
-                  `*Nom Client :* ${this.clientName.trim() || 'Client'}\n` +
-                  (this.clientPhone.trim() ? `*Telephone :* ${this.clientPhone.trim()}\n` : '') +
-                  `*Quartier / Ville :* ${this.clientDistrict}\n` +
+                  `*Nom :* ${check.lastName}\n` +
+                  `*Prenom :* ${check.firstName}\n` +
+                  `*Telephone :* ${check.phone}\n` +
+                  `*Quartier :* ${check.district}\n` +
                   `*Mode de Paiement :* ${this.paymentChoice}\n` +
                   `*Lien :* ${window.location.origin}{{ product.get_absolute_url }}\n` +
                   `----------------------------------------\n` +
                   `Bonjour Onizuka Shop, je souhaite commander cet article. Merci de me confirmer la livraison.`;
-      window.open(`https://wa.me/${dest}?text=${encodeURIComponent(msg)}`, '_blank');
+      window.open(`https://wa.me/${dest}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
       this.whatsappModalOpen = false;
     }
   }"
@@ -826,19 +860,27 @@
           {% endif %}
 
           <div class="space-y-2.5 text-xs">
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">Votre Nom</label>
-              <input type="text" x-model="clientName" placeholder="Ex: Moussa Traoré" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm focus:outline-none focus:border-amber-500">
+            <div x-show="waError" x-cloak class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-[11px]" x-text="waError"></div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Nom <span class="text-rose-600">*</span></label>
+                <input type="text" x-model="clientLastName" required placeholder="Ex: Traoré" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm focus:outline-none focus:border-amber-500">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Prénom <span class="text-rose-600">*</span></label>
+                <input type="text" x-model="clientFirstName" required placeholder="Ex: Moussa" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm focus:outline-none focus:border-amber-500">
+              </div>
             </div>
 
             <div class="grid grid-cols-2 gap-2.5">
               <div>
-                <label class="block font-bold text-slate-700 mb-1">Téléphone</label>
-                <input type="tel" x-model="clientPhone" placeholder="+223..." class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm focus:outline-none focus:border-amber-500">
+                <label class="block font-bold text-slate-700 mb-1">Téléphone <span class="text-rose-600">*</span></label>
+                <input type="tel" x-model="clientPhone" required placeholder="+223 70 00 00 00" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm focus:outline-none focus:border-amber-500">
               </div>
               <div>
-                <label class="block font-bold text-slate-700 mb-1">Quartier (Bamako)</label>
-                <input type="text" x-model="clientDistrict" placeholder="Ex: ACI 2000, Badalabougou..." class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm focus:outline-none focus:border-amber-500">
+                <label class="block font-bold text-slate-700 mb-1">Quartier <span class="text-rose-600">*</span></label>
+                <input type="text" x-model="clientDistrict" required placeholder="Ex: ACI 2000, Badalabougou..." class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm focus:outline-none focus:border-amber-500">
               </div>
             </div>
 

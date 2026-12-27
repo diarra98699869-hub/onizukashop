@@ -1637,5 +1637,237 @@
     </svg>
     <span>WhatsApp Direct</span>
   </a>
+
+  <!-- ===================================================================== -->
+  <!-- MODALE UNIVERSELLE DE VALIDATION CLIENT AVANT COMMANDE WHATSAPP       -->
+  <!-- Empêche l'envoi de commandes sans Nom, Prénom, Téléphone & Quartier   -->
+  <!-- ===================================================================== -->
+  <div
+    id="onizuka-wa-gate-modal"
+    class="fixed inset-0 z-[120] hidden overflow-y-auto"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="wa-gate-title"
+  >
+    <div id="wa-gate-backdrop" class="fixed inset-0 bg-black/65 backdrop-blur-sm"></div>
+    <div class="flex min-h-full items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="relative w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-white shadow-2xl overflow-hidden z-10 pb-safe-bottom">
+        <div class="bg-[#0d0e12] px-5 py-4 text-white flex items-center justify-between border-b border-amber-400/40">
+          <div>
+            <h3 id="wa-gate-title" class="font-display font-black text-sm sm:text-base text-white">Vos coordonnées pour commander</h3>
+            <p class="text-[11px] text-slate-400">Champs obligatoires avant envoi sur WhatsApp</p>
+          </div>
+          <button
+            type="button"
+            id="wa-gate-close"
+            class="w-8 h-8 rounded-full bg-white/10 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer"
+            aria-label="Fermer"
+          >
+            <svg class="w-4 h-4 stroke-[2.2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <form id="wa-gate-form" class="p-4 sm:p-5 space-y-3 text-xs" novalidate>
+          <div id="wa-gate-error" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-[11px]"></div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="wa-gate-lastname" class="block font-bold text-slate-700 mb-1">Nom <span class="text-rose-600">*</span></label>
+              <input
+                type="text"
+                id="wa-gate-lastname"
+                name="lastname"
+                required
+                autocomplete="family-name"
+                placeholder="Ex: Traoré"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm focus:outline-none focus:border-amber-500"
+              >
+            </div>
+            <div>
+              <label for="wa-gate-firstname" class="block font-bold text-slate-700 mb-1">Prénom <span class="text-rose-600">*</span></label>
+              <input
+                type="text"
+                id="wa-gate-firstname"
+                name="firstname"
+                required
+                autocomplete="given-name"
+                placeholder="Ex: Moussa"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm focus:outline-none focus:border-amber-500"
+              >
+            </div>
+          </div>
+
+          <div>
+            <label for="wa-gate-phone" class="block font-bold text-slate-700 mb-1">Numéro de téléphone <span class="text-rose-600">*</span></label>
+            <input
+              type="tel"
+              id="wa-gate-phone"
+              name="phone"
+              required
+              autocomplete="tel"
+              placeholder="Ex: 70 12 34 56 ou +223 70 12 34 56"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm focus:outline-none focus:border-amber-500"
+            >
+          </div>
+
+          <div>
+            <label for="wa-gate-district" class="block font-bold text-slate-700 mb-1">Quartier <span class="text-rose-600">*</span></label>
+            <input
+              type="text"
+              id="wa-gate-district"
+              name="district"
+              required
+              placeholder="Ex: ACI 2000, Badalabougou, Kalaban Coura..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm focus:outline-none focus:border-amber-500"
+            >
+          </div>
+
+          <button
+            type="submit"
+            class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md cursor-pointer mt-1"
+          >
+            <span>Valider et envoyer sur WhatsApp</span>
+            <span>→</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      const STORAGE_KEY = 'onizuka_wa_client_v1';
+      const modal = document.getElementById('onizuka-wa-gate-modal');
+      const backdrop = document.getElementById('wa-gate-backdrop');
+      const closeBtn = document.getElementById('wa-gate-close');
+      const form = document.getElementById('wa-gate-form');
+      const errBox = document.getElementById('wa-gate-error');
+      const inLast = document.getElementById('wa-gate-lastname');
+      const inFirst = document.getElementById('wa-gate-firstname');
+      const inPhone = document.getElementById('wa-gate-phone');
+      const inDistrict = document.getElementById('wa-gate-district');
+      if (!modal || !form) return;
+
+      let pendingHref = null;
+      const defaultUserLast = "{{ request.user.last_name|default:''|escapejs }}";
+      const defaultUserFirst = "{{ request.user.first_name|default:''|escapejs }}";
+      const defaultUserPhone = "{% if request.user.is_authenticated %}{{ request.user.profile.phone|default:''|escapejs }}{% endif %}";
+
+      function loadSaved() {
+        let saved = {};
+        try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; } catch (e) {}
+        if (!inLast.value) inLast.value = saved.lastName || defaultUserLast || '';
+        if (!inFirst.value) inFirst.value = saved.firstName || defaultUserFirst || '';
+        if (!inPhone.value) inPhone.value = saved.phone || defaultUserPhone || '';
+        if (!inDistrict.value) inDistrict.value = saved.district || '';
+      }
+
+      function saveClient(lastName, firstName, phone, district) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ lastName, firstName, phone, district }));
+        } catch (e) {}
+      }
+
+      window.OnizukaValidateWaClient = function(lastName, firstName, phone, district) {
+        const ln = (lastName || '').trim();
+        const fn = (firstName || '').trim();
+        const ph = (phone || '').trim();
+        const dt = (district || '').trim();
+        const digits = ph.replace(/\D/g, '');
+        if (ln.length < 2 || !/[a-zA-ZÀ-ÿ]{2,}/.test(ln)) {
+          return { ok: false, field: 'lastname', message: 'Veuillez renseigner votre Nom (au moins 2 lettres).' };
+        }
+        if (fn.length < 2 || !/[a-zA-ZÀ-ÿ]{2,}/.test(fn)) {
+          return { ok: false, field: 'firstname', message: 'Veuillez renseigner votre Prénom (au moins 2 lettres).' };
+        }
+        if (digits.length < 8 || /^(\d)\1+$/.test(digits)) {
+          return { ok: false, field: 'phone', message: 'Veuillez renseigner un numéro de téléphone valide (au moins 8 chiffres).' };
+        }
+        if (dt.length < 3 || !/[a-zA-ZÀ-ÿ]{2,}/.test(dt)) {
+          return { ok: false, field: 'district', message: 'Veuillez préciser votre Quartier (ex: ACI 2000, Badalabougou, Hamdallaye...).' };
+        }
+        return { ok: true, lastName: ln, firstName: fn, phone: ph, district: dt };
+      };
+
+      function showError(msg) {
+        errBox.textContent = msg;
+        errBox.classList.remove('hidden');
+      }
+      function clearError() {
+        errBox.textContent = '';
+        errBox.classList.add('hidden');
+      }
+
+      function openGate(href) {
+        pendingHref = href;
+        clearError();
+        loadSaved();
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        setTimeout(function() {
+          if (!inLast.value.trim()) inLast.focus();
+          else if (!inFirst.value.trim()) inFirst.focus();
+          else if (!inPhone.value.trim()) inPhone.focus();
+          else if (!inDistrict.value.trim()) inDistrict.focus();
+        }, 50);
+      }
+
+      function closeGate() {
+        modal.classList.add('hidden');
+        document.body.style.overflow = '';
+        pendingHref = null;
+      }
+
+      if (closeBtn) closeBtn.addEventListener('click', closeGate);
+      if (backdrop) backdrop.addEventListener('click', closeGate);
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeGate();
+      });
+
+      form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        clearError();
+        const check = window.OnizukaValidateWaClient(inLast.value, inFirst.value, inPhone.value, inDistrict.value);
+        if (!check.ok) {
+          showError(check.message);
+          const map = { lastname: inLast, firstname: inFirst, phone: inPhone, district: inDistrict };
+          if (map[check.field]) map[check.field].focus();
+          return;
+        }
+        saveClient(check.lastName, check.firstName, check.phone, check.district);
+
+        if (pendingHref) {
+          try {
+            const url = new URL(pendingHref, window.location.origin);
+            const existingText = url.searchParams.get('text') || 'Bonjour Onizuka Shop, je souhaite passer une commande.';
+            const clientBlock =
+              "\n----------------------------------------\n" +
+              "*COORDONNEES CLIENT*\n" +
+              "*Nom :* " + check.lastName + "\n" +
+              "*Prenom :* " + check.firstName + "\n" +
+              "*Telephone :* " + check.phone + "\n" +
+              "*Quartier :* " + check.district;
+            url.searchParams.set('text', existingText + clientBlock);
+            window.open(url.toString(), '_blank', 'noopener');
+          } catch (err) {
+            window.open(pendingHref, '_blank', 'noopener');
+          }
+        }
+        closeGate();
+      });
+
+      // Intercepteur global sur tous les liens wa.me de la boutique (cartes, panier, accueil, tiroir, bouton flottant)
+      document.addEventListener('click', function(e) {
+        const link = e.target && e.target.closest ? e.target.closest('a[href*="wa.me/"]') : null;
+        if (!link) return;
+        if (link.getAttribute('data-wa-bypass') === '1') return;
+        const href = link.getAttribute('href') || '';
+        // Laisser passer uniquement les suivis de commandes déjà enregistrées (qui contiennent déjà les infos client)
+        if (/commande\s*%23|ONZ-/i.test(href)) return;
+        e.preventDefault();
+        openGate(href);
+      }, true);
+    })();
+  </script>
 </body>
 </html>
