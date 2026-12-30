@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% load static humanize %}
+
+{% block extra_head %}
+  {% if product.primary_image %}
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ product.primary_image.image.url }}">
+  {% endif %}
+  <meta property="og:type" content="video.other">
+  {% if video_content_url %}
+  <meta property="og:video" content="{{ video_content_url }}">
+  <meta property="og:video:type" content="video/mp4">
+  {% endif %}
+  <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{% url 'shop:video_watch' product.slug %}">
+
+  <!-- Données structurées officielles Google VideoObject (Page de lecture dédiée) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "Vidéo démonstration : {{ product.name|escapejs }} - Onizuka Shop Bamako",
+    "description": "{{ product.short_description|default:product.name|truncatechars:250|escapejs }}",
+    "thumbnailUrl": [
+      "{% if product.primary_image %}{{ request.scheme }}://{{ request.get_host }}{{ product.primary_image.image.url }}{% else %}{{ request.scheme }}://{{ request.get_host }}{% static 'images/logo.png' %}{% endif %}"
+    ],
+    "uploadDate": "{{ product.created_at|date:'c' }}",
+    {% if video_content_url %}
+    "contentUrl": "{{ video_content_url }}",
+    {% endif %}
+    "embedUrl": "{{ request.scheme }}://{{ request.get_host }}{% url 'shop:video_watch' product.slug %}",
+    "inLanguage": "fr-ML",
+    "publisher": {
+      "@type": "Organization",
+      "name": "ONIZUKA SHOP",
+      "url": "{{ request.scheme }}://{{ request.get_host }}/"
+    }
+  }
+  </script>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-[1100px] mx-auto px-3 sm:px-5 py-4 sm:py-6 pb-10 space-y-5">
+
+  <!-- Fil d'Ariane -->
+  <nav class="flex items-center gap-1.5 text-xs text-slate-500 overflow-x-auto no-scrollbar whitespace-nowrap">
+    <a href="{% url 'shop:home' %}" class="hover:text-amber-600 font-medium">Accueil</a>
+    <span>/</span>
+    <a href="{{ product.category.get_absolute_url }}" class="hover:text-amber-600 font-medium">{{ product.category.name }}</a>
+    <span>/</span>
+    <a href="{{ product.get_absolute_url }}" class="hover:text-amber-600 font-medium truncate max-w-[180px] sm:max-w-xs">{{ product.name }}</a>
+    <span>/</span>
+    <span class="text-slate-900 font-bold">Vidéo</span>
+  </nav>
+
+  <!-- LECTEUR VIDÉO PRINCIPAL AU-DESSUS DE LA LIGNE DE FLOTTAISON (WATCH PAGE GOOGLE) -->
+  <section class="bg-[#0d0e12] rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl border border-slate-800">
+    <div class="relative w-full aspect-video max-h-[72vh] bg-black flex items-center justify-center">
+      {% if product.video_file %}
+      <video
+        controls
+        playsinline
+        preload="metadata"
+        {% if product.primary_image %}poster="{{ product.primary_image.image.url }}"{% endif %}
+        class="w-full h-full max-h-[72vh] object-contain bg-black"
+      >
+        <source src="{{ product.video_file.url }}" type="video/mp4">
+        Votre navigateur ne supporte pas la lecture vidéo HTML5.
+      </video>
+      {% elif product.video_url %}
+      <video
+        controls
+        playsinline
+        preload="metadata"
+        {% if product.primary_image %}poster="{{ product.primary_image.image.url }}"{% endif %}
+        src="{{ product.video_url }}"
+        class="w-full h-full max-h-[72vh] object-contain bg-black"
+      ></video>
+      {% endif %}
+    </div>
+
+    <div class="p-4 sm:p-6 bg-[#13151c] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-white/10">
+      <div class="space-y-1 min-w-0">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/15 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider">
+          ▶ Vidéo de démonstration officielle • Onizuka Shop Bamako
+        </span>
+        <h1 class="font-display text-base sm:text-xl font-black text-white leading-snug">
+          {{ product.name }}
+        </h1>
+        <p class="text-xs text-slate-400 line-clamp-2">
+          {{ product.short_description|default:"Découvrez ce produit en démonstration réelle chez Onizuka Shop au Grand Marché de Bamako (Dibidani)." }}
+        </p>
+      </div>
+
+      <div class="flex flex-row sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+        <div class="text-left sm:text-right">
+          {% if product.current_price > 0 %}
+          <span class="font-display text-xl sm:text-2xl font-black text-amber-400 whitespace-nowrap">
+            {{ product.current_price|floatformat:0|intcomma }} <span class="text-xs font-extrabold">FCFA</span>
+          </span>
+          {% else %}
+          <span class="text-xs font-black text-amber-300 bg-amber-400/15 px-2.5 py-1 rounded-lg border border-amber-400/30">
+            Prix sur commande
+          </span>
+          {% endif %}
+        </div>
+        <a
+          href="{{ product.get_absolute_url }}"
+          class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm inline-flex items-center gap-1.5 shadow-sm transition active:scale-95 whitespace-nowrap"
+        >
+          <span>Voir la fiche &amp; Commander</span>
+          <span>→</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUTRES DÉMONSTRATIONS VIDÉO -->
+  {% if other_videos %}
+  <section class="space-y-3">
+    <div class="flex items-center justify-between">
+      <h2 class="font-display text-sm sm:text-base font-black text-slate-950">Autres vidéos de démonstration</h2>
+      <a href="{% url 'shop:catalog' %}?video=1" class="text-xs font-bold text-amber-600 hover:underline">Voir tout →</a>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3.5">
+      {% for vp in other_videos %}
+      <a href="{% url 'shop:video_watch' vp.slug %}" class="group bg-white rounded-xl border border-slate-200/80 hover:border-amber-400 overflow-hidden shadow-2xs transition flex flex-col">
+        <div class="relative aspect-square bg-slate-50 p-2 flex items-center justify-center overflow-hidden">
+          {% if vp.primary_image %}
+          <img src="{{ vp.primary_image.thumbnail.url|default:vp.primary_image.image.url }}" alt="{{ vp.name }}" class="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300" loading="lazy">
+          {% endif %}
+          <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-slate-950/90 text-amber-300 text-[10px] font-black shadow">▶ Vidéo</span>
+        </div>
+        <div class="p-2.5 flex-1 flex flex-col justify-between">
+          <p class="text-xs font-semibold text-slate-800 group-hover:text-amber-600 line-clamp-2 leading-snug">{{ vp.name }}</p>
+          <p class="font-display text-xs font-black text-slate-950 mt-1.5">
+            {% if vp.current_price > 0 %}{{ vp.current_price|floatformat:0|intcomma }} FCFA{% else %}Prix sur commande{% endif %}
+          </p>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+</div>
+{% endblock %}

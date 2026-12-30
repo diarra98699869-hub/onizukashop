@@ -55,7 +55,7 @@
     </a>
 
     {% if product.has_video %}
-    <a href="{{ product.get_absolute_url }}#video" class="absolute bottom-1.5 left-1.5 z-10 px-2 py-0.5 rounded-full bg-slate-950/90 text-amber-300 text-[9px] font-black inline-flex items-center gap-1 shadow-sm">
+    <a href="{% url 'shop:video_watch' product.slug %}" class="absolute bottom-1.5 left-1.5 z-10 px-2 py-0.5 rounded-full bg-slate-950/90 text-amber-300 text-[9px] font-black inline-flex items-center gap-1 shadow-sm" title="Regarder la vidéo de démonstration">
       <span>▶</span>
       <span>Vidéo</span>
     </a>

@@ -14,6 +14,7 @@ urlpatterns = [
     path('recherche/live/', views.live_search, name='live_search'),
     path('categorie/<slug:slug>/', views.category_detail, name='category'),
     path('produit/<slug:slug>/', views.product_detail, name='product'),
+    path('video/<slug:slug>/', views.video_watch, name='video_watch'),
     path('produit/<slug:slug>/avis/', views.add_review, name='add_review'),
     path('favoris/', views.wishlist_view, name='wishlist'),
     path('favoris/toggle/<int:product_id>/', views.wishlist_toggle, name='wishlist_toggle'),

@@ -818,6 +818,47 @@ def category_detail(request, slug):
 
 
 # ---------------------------------------------------------------------------
+# Page de lecture vidéo dédiée (Watch Page SEO pour Google Vidéos)
+# ---------------------------------------------------------------------------
+
+def video_watch(request, slug):
+    """Page de lecture vidéo dédiée avec schéma VideoObject pour indexation Google Vidéos."""
+    product = get_object_or_404(
+        Product.objects.select_related('brand', 'category').prefetch_related('images'),
+        slug=slug,
+        is_active=True,
+    )
+    if not product.has_video:
+        return redirect(product.get_absolute_url(), permanent=False)
+
+    if product.video_file:
+        video_content_url = f"{request.scheme}://{request.get_host()}{product.video_file.url}"
+    else:
+        video_content_url = product.video_url or ''
+
+    other_videos = list(
+        Product.objects.filter(is_active=True)
+        .filter((Q(video_file__isnull=False) & ~Q(video_file='')) | ~Q(video_url=''))
+        .exclude(pk=product.pk)
+        .select_related('brand', 'category')
+        .prefetch_related('images')
+        .order_by('-created_at')[:8]
+    )
+
+    context = {
+        'product': product,
+        'video_content_url': video_content_url,
+        'other_videos': other_videos,
+        'page_title': f"Vidéo : {product.name} | ONIZUKA SHOP Bamako",
+        'meta_description': (
+            f"Regardez la vidéo de démonstration de {product.name} disponible chez Onizuka Shop "
+            f"au Grand Marché de Bamako (Dibidani)."
+        ),
+    }
+    return render(request, 'shop/video_watch.html', context)
+
+
+# ---------------------------------------------------------------------------
 # Fiche produit
 # ---------------------------------------------------------------------------
 

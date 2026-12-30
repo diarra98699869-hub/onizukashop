@@ -53,11 +53,12 @@ def serve_media(request, path):
 
 from django.urls import re_path
 from django.contrib.sitemaps.views import sitemap
-from shop.sitemaps import ProductSitemap, CategorySitemap, StaticViewSitemap
+from shop.sitemaps import ProductSitemap, VideoSitemap, CategorySitemap, StaticViewSitemap
 from shop.views import robots_txt, llms_txt, llms_full_txt
 
 sitemaps = {
     'produits': ProductSitemap,
+    'videos': VideoSitemap,
     'categories': CategorySitemap,
     'pages': StaticViewSitemap,
 }

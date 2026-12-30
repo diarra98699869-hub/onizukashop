@@ -1,4 +1,5 @@
 from django.contrib.sitemaps import Sitemap
+from django.db.models import Q
 from django.urls import reverse
 from shop.models import Product, Category
 
@@ -15,6 +16,24 @@ class ProductSitemap(Sitemap):
 
     def location(self, obj):
         return obj.get_absolute_url()
+
+
+class VideoSitemap(Sitemap):
+    """Pages de lecture vidéo dédiées (/video/<slug>/) pour indexation Google Vidéos."""
+    protocol = 'https'
+    changefreq = "weekly"
+    priority = 0.85
+
+    def items(self):
+        return Product.objects.filter(is_active=True).filter(
+            (Q(video_file__isnull=False) & ~Q(video_file='')) | ~Q(video_url='')
+        ).order_by('-created_at')
+
+    def lastmod(self, obj):
+        return obj.updated_at
+
+    def location(self, obj):
+        return reverse('shop:video_watch', kwargs={'slug': obj.slug})
 
 
 class CategorySitemap(Sitemap):
