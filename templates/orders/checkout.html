@@ -157,7 +157,7 @@
             <div class="pt-1 space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <label class="block text-xs font-bold text-slate-800">Zone de livraison (au départ de Dibidani) *</label>
-                <span class="text-[10px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">2 000 à 6 000 FCFA</span>
+                <span class="text-[10px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">3 000 à 6 000 FCFA</span>
               </div>
               <div class="grid grid-cols-1 gap-2" id="delivery-zones-list">
                 {% for z in delivery_zones %}
@@ -433,7 +433,7 @@
 
   function updateCheckoutTotals() {
     const selected = document.querySelector('input[name="delivery_zone"]:checked');
-    const feeRaw = selected ? parseInt(selected.getAttribute('data-fee') || '2000', 10) : 2000;
+    const feeRaw = selected ? parseInt(selected.getAttribute('data-fee') || '3000', 10) : 3000;
     const isFree = (feeRaw === 0) || (CHECKOUT_FREE_THRESHOLD > 0 && CHECKOUT_SUBTOTAL >= CHECKOUT_FREE_THRESHOLD);
     const fee = isFree ? 0 : feeRaw;
     const total = Math.max(0, CHECKOUT_SUBTOTAL + fee - CHECKOUT_DISCOUNT);

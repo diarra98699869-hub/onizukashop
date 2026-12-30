@@ -31,7 +31,7 @@ BAMAKO_DELIVERY_ZONES = [
     {
         'code': 'zone1',
         'label': 'Zone 1 — Proche Dibidani (Centre)',
-        'fee': 2000,
+        'fee': 3000,
         'quartiers': (
             'Grand Marché, Dibidani, Bagadadji, Bozola, Niarela, Ouolofobougou, '
             'Médina Coura, Bamako Coura, Bolibana, Dravéla, Missira, Quinzambougou, '
@@ -46,7 +46,7 @@ BAMAKO_DELIVERY_ZONES = [
     {
         'code': 'zone2',
         'label': 'Zone 2 — Bamako Intermédiaire',
-        'fee': 3000,
+        'fee': 4000,
         'quartiers': (
             'ACI 2000, Hamdallaye, Lafiabougou, Hippodrome, Korofina Nord & Sud, '
             'Djélibougou, Doumanzana, Badialan, Sogoniko, Faladiè, Magnambougou, '
@@ -63,7 +63,7 @@ BAMAKO_DELIVERY_ZONES = [
     {
         'code': 'zone3',
         'label': 'Zone 3 — Bamako Éloigné',
-        'fee': 4500,
+        'fee': 5000,
         'quartiers': (
             'Sébénikoro, Kalabambougou, Djicoroni Para, Sotuba, Banconi, '
             'Boulkassoumbougou, Sikoroni, Nafadji, Missabougou, Yirimadio, '
@@ -112,10 +112,10 @@ def _compute_delivery_fee(subtotal, delivery_mode='delivery', delivery_zone='zon
             return 0
         if delivery_zone in DELIVERY_ZONE_FEES:
             return max(0, int(DELIVERY_ZONE_FEES[delivery_zone]))
-        fee = int(cfg.default_delivery_fee or 2000)
+        fee = int(cfg.default_delivery_fee or 3000)
         return max(0, fee)
     except Exception:
-        return DELIVERY_ZONE_FEES.get(delivery_zone, 2000)
+        return DELIVERY_ZONE_FEES.get(delivery_zone, 3000)
 
 
 def _get_cart_context(request, cart):
