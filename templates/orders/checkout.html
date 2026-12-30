@@ -139,15 +139,53 @@
                 >
               </div>
               <div>
-                <label for="district" class="block text-xs font-bold text-slate-700 mb-1">Commune / Quartier</label>
+                <label for="district" class="block text-xs font-bold text-slate-700 mb-1">Commune / Quartier *</label>
                 <input
                   type="text"
                   name="district"
                   id="district"
-                  placeholder="Ex: ACI 2000, Badalabougou, Kalaban..."
+                  required
+                  placeholder="Ex: ACI 2000, Badalabougou, Yirimadio, Kati..."
                   value="{{ default_address.district|default:'' }}"
+                  oninput="autoSelectDeliveryZone(this.value)"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 focus:outline-none bg-white"
                 >
+              </div>
+            </div>
+
+            <!-- Sélecteur de Zone de Livraison (Tarifs progressifs depuis Dibidani) -->
+            <div class="pt-1 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label class="block text-xs font-bold text-slate-800">Zone de livraison (au départ de Dibidani) *</label>
+                <span class="text-[10px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">2 000 à 6 000 FCFA</span>
+              </div>
+              <div class="grid grid-cols-1 gap-2" id="delivery-zones-list">
+                {% for z in delivery_zones %}
+                <label
+                  class="delivery-zone-card flex items-start justify-between gap-2.5 p-2.5 sm:p-3 rounded-xl border-2 cursor-pointer transition {% if forloop.first %}border-amber-500 bg-amber-50/40{% else %}border-slate-200/80 hover:border-slate-300 bg-white{% endif %}"
+                  data-zone-code="{{ z.code }}"
+                  data-zone-fee="{{ z.fee }}"
+                >
+                  <div class="flex items-start gap-2.5 min-w-0">
+                    <input
+                      type="radio"
+                      name="delivery_zone"
+                      value="{{ z.code }}"
+                      data-fee="{{ z.fee }}"
+                      {% if forloop.first %}checked{% endif %}
+                      onchange="updateCheckoutTotals()"
+                      class="mt-0.5 text-amber-500 focus:ring-amber-500 shrink-0"
+                    >
+                    <div class="min-w-0">
+                      <p class="font-bold text-slate-900 text-xs">{{ z.label }}</p>
+                      <p class="text-[10px] sm:text-[11px] text-slate-500 leading-snug mt-0.5">{{ z.quartiers }}</p>
+                    </div>
+                  </div>
+                  <span class="font-mono font-black text-xs shrink-0 whitespace-nowrap px-2 py-0.5 rounded-lg {% if z.fee == 0 %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-slate-100 text-slate-900{% endif %}">
+                    {% if z.fee == 0 %}Gratuit{% else %}{{ z.fee|intcomma }} F{% endif %}
+                  </span>
+                </label>
+                {% endfor %}
               </div>
             </div>
 
@@ -339,7 +377,7 @@
 
             <div class="flex justify-between items-center">
               <span>Livraison Bamako</span>
-              <span class="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-md">
+              <span id="checkout-delivery-fee-label" class="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-md">
                 {% if delivery_fee == 0 %}Gratuite{% else %}{{ delivery_fee|floatformat:0|intcomma }} FCFA{% endif %}
               </span>
             </div>
@@ -347,7 +385,7 @@
             <div class="pt-3 border-t border-slate-200 flex justify-between items-baseline">
               <span class="font-display font-black text-xs sm:text-sm text-slate-950 uppercase">Total à régler</span>
               <span class="font-display font-black text-xl sm:text-2xl text-slate-950 whitespace-nowrap">
-                {{ total|floatformat:0|intcomma }} <span class="text-xs font-extrabold text-amber-600">FCFA</span>
+                <span id="checkout-total-amount">{{ total|floatformat:0|intcomma }}</span> <span class="text-xs font-extrabold text-amber-600">FCFA</span>
               </span>
             </div>
           </div>
@@ -378,7 +416,63 @@
 </div>
 
 <script>
+  const CHECKOUT_SUBTOTAL = {{ subtotal|floatformat:0|default:0 }};
+  const CHECKOUT_DISCOUNT = {{ discount|floatformat:0|default:0 }};
+  const CHECKOUT_FREE_THRESHOLD = {{ shop_settings.free_delivery_threshold|floatformat:0|default:0 }};
+  const CHECKOUT_ZONE_KEYWORDS = {
+    zone4: ['kalaban coro', 'kalabancoro', 'kabala', 'gouana', 'kati', 'moribabougou', 'sangarebougou', 'dialakorodji', 'mountougoula', 'sanankoroba', 'titibougou', 'baguineda', 'siby', 'hors bamako', 'peripherie'],
+    zone3: ['sebenikoro', 'kalabambougou', 'djicoroni para', 'sotuba', 'banconi', 'boulkassoumbougou', 'sikoroni', 'nafadji', 'missabougou', 'yirimadio', 'sirakoro', 'niamana', 'attbougou', 'senou', 'same', 'koulouba', 'point g'],
+    zone2: ['aci', 'hamdallaye', 'lafiabougou', 'hippodrome', 'korofina', 'djelibougou', 'doumanzana', 'badialan', 'sogoniko', 'faladie', 'magnambougou', 'sabalibougou', 'daoudabougou', 'kalaban coura', 'kalabancoura', 'garantiguibougou', 'banankabougou', 'baco', 'djicoroni', 'faso kanu', 'niamakoro'],
+    zone1: ['grand marche', 'dibidani', 'bagadadji', 'bozola', 'niarela', 'ouolofobougou', 'medina coura', 'bamako coura', 'bolibana', 'dravela', 'missira', 'quinzambougou', 'fleuve', 'dar salam', 'badalabougou', 'torokorobougou'],
+    pickup: ['retrait', 'boutique', 'magasin', 'showroom']
+  };
+
+  function formatFcfa(n) {
+    return Math.max(0, Math.round(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  }
+
+  function updateCheckoutTotals() {
+    const selected = document.querySelector('input[name="delivery_zone"]:checked');
+    const feeRaw = selected ? parseInt(selected.getAttribute('data-fee') || '2000', 10) : 2000;
+    const isFree = (feeRaw === 0) || (CHECKOUT_FREE_THRESHOLD > 0 && CHECKOUT_SUBTOTAL >= CHECKOUT_FREE_THRESHOLD);
+    const fee = isFree ? 0 : feeRaw;
+    const total = Math.max(0, CHECKOUT_SUBTOTAL + fee - CHECKOUT_DISCOUNT);
+
+    const feeEl = document.getElementById('checkout-delivery-fee-label');
+    const totalEl = document.getElementById('checkout-total-amount');
+    if (feeEl) feeEl.textContent = fee === 0 ? 'Gratuite' : (formatFcfa(fee) + ' FCFA');
+    if (totalEl) totalEl.textContent = formatFcfa(total);
+
+    document.querySelectorAll('.delivery-zone-card').forEach(card => {
+      const radio = card.querySelector('input[name="delivery_zone"]');
+      const active = radio && radio.checked;
+      card.classList.toggle('border-amber-500', active);
+      card.classList.toggle('bg-amber-50/40', active);
+      card.classList.toggle('border-slate-200/80', !active);
+      card.classList.toggle('bg-white', !active);
+    });
+  }
+
+  function autoSelectDeliveryZone(rawText) {
+    if (!rawText) return;
+    const clean = rawText.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    for (const zoneCode of ['zone4', 'zone3', 'zone2', 'zone1', 'pickup']) {
+      const kws = CHECKOUT_ZONE_KEYWORDS[zoneCode] || [];
+      if (kws.some(k => clean.includes(k))) {
+        const radio = document.querySelector('input[name="delivery_zone"][value="' + zoneCode + '"]');
+        if (radio && !radio.checked) {
+          radio.checked = true;
+          updateCheckoutTotals();
+        }
+        return;
+      }
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', function() {
+    const distInput = document.getElementById('district');
+    if (distInput && distInput.value) autoSelectDeliveryZone(distInput.value);
+    updateCheckoutTotals();
     if (typeof window.trackMetaEvent === 'function') {
       window.trackMetaEvent('InitiateCheckout', {
         value: {{ total|floatformat:0 }},
@@ -395,6 +489,7 @@
     document.getElementById('city').value = city;
     document.getElementById('district').value = district;
     document.getElementById('address_line').value = addressLine;
+    autoSelectDeliveryZone(district || addressLine);
     saveCheckoutLead();
   }
   function saveCheckoutLead() {

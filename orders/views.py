@@ -23,20 +23,99 @@ from orders.emails import send_order_confirmation_email, send_admin_order_alert
 # Panier
 # ---------------------------------------------------------------------------
 
-def _compute_delivery_fee(subtotal, delivery_mode='delivery'):
-    """Calcule dynamiquement les frais de livraison selon les paramètres /gestion/parametres/."""
+# ---------------------------------------------------------------------------
+# Grille officielle des zones de livraison (départ Grand Marché / Dibidani)
+# ---------------------------------------------------------------------------
+
+BAMAKO_DELIVERY_ZONES = [
+    {
+        'code': 'zone1',
+        'label': 'Zone 1 — Proche Dibidani (Centre)',
+        'fee': 2000,
+        'quartiers': (
+            'Grand Marché, Dibidani, Bagadadji, Bozola, Niarela, Ouolofobougou, '
+            'Médina Coura, Bamako Coura, Bolibana, Dravéla, Missira, Quinzambougou, '
+            'Quartier du Fleuve, Dar Salam, Badalabougou, Torokorobougou'
+        ),
+        'keywords': [
+            'grand marche', 'dibidani', 'bagadadji', 'bozola', 'niarela', 'ouolofobougou',
+            'medina coura', 'bamako coura', 'bolibana', 'dravela', 'missira', 'quinzambougou',
+            'fleuve', 'dar salam', 'badalabougou', 'torokorobougou', 'centre',
+        ],
+    },
+    {
+        'code': 'zone2',
+        'label': 'Zone 2 — Bamako Intermédiaire',
+        'fee': 3000,
+        'quartiers': (
+            'ACI 2000, Hamdallaye, Lafiabougou, Hippodrome, Korofina Nord & Sud, '
+            'Djélibougou, Doumanzana, Badialan, Sogoniko, Faladiè, Magnambougou, '
+            'Sabalibougou, Daoudabougou, Kalaban Coura, Garantiguibougou, '
+            'Banankabougou, Baco-Djicoroni, Faso Kanu, Niamakoro'
+        ),
+        'keywords': [
+            'aci', 'hamdallaye', 'lafiabougou', 'hippodrome', 'korofina', 'djelibougou',
+            'doumanzana', 'badialan', 'sogoniko', 'faladie', 'magnambougou', 'sabalibougou',
+            'daoudabougou', 'kalaban coura', 'kalabancoura', 'garantiguibougou',
+            'banankabougou', 'baco', 'djicoroni', 'faso kanu', 'niamakoro',
+        ],
+    },
+    {
+        'code': 'zone3',
+        'label': 'Zone 3 — Bamako Éloigné',
+        'fee': 4500,
+        'quartiers': (
+            'Sébénikoro, Kalabambougou, Djicoroni Para, Sotuba, Banconi, '
+            'Boulkassoumbougou, Sikoroni, Nafadji, Missabougou, Yirimadio, '
+            'Sirakoro Méguétana, Niamana, Attbougou, Sénou, Samé, Koulouba, Point G'
+        ),
+        'keywords': [
+            'sebenikoro', 'kalabambougou', 'djicoroni para', 'sotuba', 'banconi',
+            'boulkassoumbougou', 'sikoroni', 'nafadji', 'missabougou', 'yirimadio',
+            'sirakoro', 'niamana', 'attbougou', 'senou', 'same', 'koulouba', 'point g',
+        ],
+    },
+    {
+        'code': 'zone4',
+        'label': 'Zone 4 — Périphérie / Hors Bamako',
+        'fee': 6000,
+        'quartiers': (
+            'Kalaban Coro, Kabala, Gouana, Kati, Moribabougou, Sangarébougou, '
+            'Dialakorodji, Mountougoula, Sanankoroba, Titibougou, Baguinéda, Siby'
+        ),
+        'keywords': [
+            'kalaban coro', 'kalabancoro', 'kabala', 'gouana', 'kati', 'moribabougou',
+            'sangarebougou', 'dialakorodji', 'mountougoula', 'sanankoroba', 'titibougou',
+            'baguineda', 'siby', 'hors bamako', 'peripherie',
+        ],
+    },
+    {
+        'code': 'pickup',
+        'label': 'Retrait en boutique (Grand Marché / Dibidani)',
+        'fee': 0,
+        'quartiers': 'Retrait sur place au showroom Onizuka Shop (Dibidani) en 15 min — Gratuit',
+        'keywords': ['retrait', 'boutique', 'magasin', 'showroom'],
+    },
+]
+DELIVERY_ZONE_FEES = {z['code']: z['fee'] for z in BAMAKO_DELIVERY_ZONES}
+
+
+def _compute_delivery_fee(subtotal, delivery_mode='delivery', delivery_zone='zone1'):
+    """Calcule dynamiquement les frais de livraison selon la zone Bamako et les paramètres boutique."""
     try:
         from backoffice.models import ShopSetting
         cfg = ShopSetting.get_settings()
-        if delivery_mode == 'pickup' and cfg.store_pickup_active:
+        if (delivery_mode == 'pickup' or delivery_zone == 'pickup') and cfg.store_pickup_active:
             return 0
-        fee = int(cfg.default_delivery_fee or 0)
         threshold = int(cfg.free_delivery_threshold or 0)
         if threshold > 0 and subtotal >= threshold:
             return 0
+        if delivery_zone in DELIVERY_ZONE_FEES:
+            return max(0, int(DELIVERY_ZONE_FEES[delivery_zone]))
+        fee = int(cfg.default_delivery_fee or 2000)
         return max(0, fee)
     except Exception:
-        return 0
+        return DELIVERY_ZONE_FEES.get(delivery_zone, 2000)
 
 
 def _get_cart_context(request, cart):
@@ -419,6 +498,7 @@ def checkout(request):
         'discount': discount,
         'total': total,
         'payment_methods': Order.PaymentMethod.choices,
+        'delivery_zones': BAMAKO_DELIVERY_ZONES,
         'page_title': 'Finaliser la commande - Onizuka Shop',
     }
     return render(request, 'orders/checkout.html', context)
@@ -469,9 +549,20 @@ def place_order(request):
     items = list(cart.items.select_related('product').all())
     subtotal = cart.get_total()
     delivery_mode = (request.POST.get('delivery_mode') or 'delivery').strip()
-    delivery_fee = _compute_delivery_fee(subtotal, delivery_mode=delivery_mode)
+    delivery_zone = (request.POST.get('delivery_zone') or 'zone1').strip()
+    if delivery_zone not in DELIVERY_ZONE_FEES:
+        delivery_zone = 'zone1'
+    if delivery_zone == 'pickup':
+        delivery_mode = 'pickup'
+    delivery_fee = _compute_delivery_fee(subtotal, delivery_mode=delivery_mode, delivery_zone=delivery_zone)
     discount = coupon.calculate_discount(subtotal) if coupon else 0
     total = max(0, subtotal + delivery_fee - discount)
+
+    zone_obj = next((z for z in BAMAKO_DELIVERY_ZONES if z['code'] == delivery_zone), None)
+    if zone_obj and not district:
+        district = zone_obj['label']
+    elif zone_obj and delivery_zone != 'pickup' and zone_obj['label'].split('—')[0].strip() not in district:
+        district = f"{district} ({zone_obj['label'].split('—')[0].strip()})"
 
     # Creer la commande
     order = Order.objects.create(
