@@ -652,12 +652,115 @@ def catalog(request):
 
 
 # ---------------------------------------------------------------------------
-# Categorie
+# ---------------------------------------------------------------------------
+# Categorie (avec redirections 301 SEO pour tous les anciens slugs indexés)
 # ---------------------------------------------------------------------------
 
+LEGACY_CATEGORY_REDIRECTS = {
+    'refrigerateurs-congelateurs': 'refrigerateurs-combines',
+    'refrigerateurs': 'refrigerateurs-combines',
+    'refrigerateur': 'refrigerateurs-combines',
+    'frigos': 'refrigerateurs-combines',
+    'congelateurs': 'congelateurs-horizontaux',
+    'congelateur': 'congelateurs-horizontaux',
+    'congelateurs-verticaux': 'congelateurs-horizontaux',
+    'climatisation': 'climatiseurs',
+    'climatisation-froid': 'climatiseurs',
+    'climatisation-ventilation': 'climatiseurs',
+    'froid-conservation': 'climatiseurs',
+    'refroidisseurs': 'refroidisseur',
+    'humidificateurs': 'refroidisseur',
+    'lavage': 'lave-linge-seche-linge',
+    'lavage-entretien': 'lave-linge-seche-linge',
+    'machines-a-laver': 'lave-linge-seche-linge',
+    'lave-linge': 'lave-linge-seche-linge',
+    'stabilisateurs': 'stabilisateur',
+    'regulateurs': 'stabilisateur',
+    'fontaines': 'fontaine-distributeur-eau',
+    'fontaines-eau': 'fontaine-distributeur-eau',
+    'distributeurs-eau': 'fontaine-distributeur-eau',
+    'cuisson': 'cuisinieres-cuisson',
+    'cuisine-cuisson': 'cuisinieres-cuisson',
+    'cuisinieres': 'cuisinieres-cuisson',
+    'electromenager': 'electromenager-cuisine',
+    'meubles': 'meubles-maison',
+    'meubles-mobilier': 'meubles-maison',
+    'mobilier': 'meubles-maison',
+    'salon-sejour': 'meubles-maison',
+    'chambre-literie': 'lits-complet',
+    'salons-fauteuils': 'fauteuil-importe',
+    'fauteuils': 'fauteuil-importe',
+    'canapes': 'fauteuil-importe',
+    'salons': 'fauteuil-importe',
+    'tables-basses': 'table-basse-simple',
+    'table-basse': 'table-basse-simple',
+    'meubles-tv': 'table-tv-simple',
+    'tables-tv': 'table-tv-simple',
+    'lits': 'lits-complet',
+    'lits-matelas': 'lits-complet',
+    'chambres': 'lits-complet',
+    'armoires': 'armoires-dressings',
+    'dressings': 'armoires-dressings',
+    'commodes': 'buffets-commodes',
+    'buffets': 'buffets-commodes',
+    'consoles': 'buffets-commodes',
+    'etageres': 'etagere-de-rangement',
+    'rangement': 'etagere-de-rangement',
+    'decoration': 'materiel-decoratif',
+    'deco': 'materiel-decoratif',
+    'lustres': 'materiel-decoratif',
+    'luminaires': 'materiel-decoratif',
+    'bureaux': 'bureaux-salons-attente',
+    'chaises-bureau': 'bureaux-salons-attente',
+    'tv': 'televiseurs',
+    'tv-audio': 'televiseurs',
+    'tv-audio-video': 'televiseurs',
+    'televisions': 'televiseurs',
+    'audio': 'audio-enceintes-bluetooth',
+    'enceintes': 'audio-enceintes-bluetooth',
+    'baffles': 'audio-enceintes-bluetooth',
+    'solaire': 'energie-solaire-batteries',
+    'energie-solaire': 'energie-solaire-batteries',
+    'batteries': 'energie-solaire-batteries',
+    'securite': 'maison-protection',
+    'sanitaire': 'sanitaire-chauffe-eau',
+    'douches': 'sanitaire-chauffe-eau',
+    'salle-de-bain': 'sanitaire-chauffe-eau',
+    'loisirs': 'sports-velos-loisirs',
+    'jeux-video': 'consoles-jeux-video',
+}
+
+
 def category_detail(request, slug):
-    """Produits d'une categorie (et sous-categories) avec filtres métier dynamiques"""
-    category = get_object_or_404(Category, slug=slug, is_active=True)
+    """Produits d'une categorie (et sous-categories) avec filtres métier dynamiques et 301 SEO"""
+    category = Category.objects.filter(slug=slug, is_active=True).first()
+    if not category:
+        target_slug = LEGACY_CATEGORY_REDIRECTS.get(slug.lower())
+        if not target_slug:
+            s_low = slug.lower()
+            if 'refrigerat' in s_low or 'frigo' in s_low:
+                target_slug = 'refrigerateurs-combines'
+            elif 'congel' in s_low:
+                target_slug = 'congelateurs-horizontaux'
+            elif 'clim' in s_low:
+                target_slug = 'climatiseurs'
+            elif 'lave' in s_low or 'machine' in s_low:
+                target_slug = 'lave-linge-seche-linge'
+            elif 'meuble' in s_low or 'salon' in s_low or 'fauteuil' in s_low:
+                target_slug = 'meubles-maison'
+            elif 'tv' in s_low or 'tele' in s_low:
+                target_slug = 'televiseurs'
+            elif 'solaire' in s_low or 'batterie' in s_low:
+                target_slug = 'energie-solaire-batteries'
+        if target_slug:
+            target_cat = Category.objects.filter(slug=target_slug, is_active=True).first()
+            if target_cat:
+                url = target_cat.get_absolute_url()
+                qs = request.META.get('QUERY_STRING')
+                if qs:
+                    url = f"{url}?{qs}"
+                return redirect(url, permanent=True)
+        category = get_object_or_404(Category, slug=slug, is_active=True)
     descendants = category.get_descendants(include_self=True)
 
     products_qs = Product.objects.filter(
