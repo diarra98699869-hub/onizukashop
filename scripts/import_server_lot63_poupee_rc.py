@@ -35,6 +35,7 @@ PRODUCTS = [
         'cat_slug': 'jouets-enfants',
         'brand_slug': 'generique',
         'brand_name': 'Générique',
+        'video': 'products/videos/poupee-electrique-telecommandee-360-17k.mp4',
         'short_description': (
             "Poupée princesse électrique télécommandée sur scooter d'équilibre (360° RC Balance) livrée avec "
             "télécommande volant sans fil, roues à lumières LED multicolores, musique joyeuse et rotation 360°."
@@ -74,24 +75,29 @@ def run():
             slug=data['brand_slug'],
             defaults={'name': data['brand_name']},
         )
+        defaults = {
+            'sku': data['sku'],
+            'name': data['name'],
+            'category': jouets,
+            'brand': brand,
+            'price': data['price'],
+            'sale_price': None,
+            'short_description': data['short_description'],
+            'description': data['description'],
+            'specifications': data['specifications'],
+            'stock': 20,
+            'track_stock': True,
+            'is_active': True,
+            'is_featured': False,
+            'is_new': True,
+        }
+        if 'video' in data:
+            vid_path = os.path.join(settings.MEDIA_ROOT, data['video'])
+            if os.path.exists(vid_path):
+                defaults['video_file'] = data['video']
         product, created = Product.objects.update_or_create(
             slug=data['slug'],
-            defaults={
-                'sku': data['sku'],
-                'name': data['name'],
-                'category': jouets,
-                'brand': brand,
-                'price': data['price'],
-                'sale_price': None,
-                'short_description': data['short_description'],
-                'description': data['description'],
-                'specifications': data['specifications'],
-                'stock': 20,
-                'track_stock': True,
-                'is_active': True,
-                'is_featured': False,
-                'is_new': True,
-            },
+            defaults=defaults,
         )
         product.images.all().delete()
         for idx, (fn, alt) in enumerate(data['images']):
