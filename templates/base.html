@@ -37,7 +37,11 @@
   <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/pwa/apple-touch-icon.png' %}">
 
   {% if shop_settings.meta_domain_verification %}
+    {% if '<meta' in shop_settings.meta_domain_verification %}
+  {{ shop_settings.meta_domain_verification|safe }}
+    {% else %}
   <meta name="facebook-domain-verification" content="{{ shop_settings.meta_domain_verification }}">
+    {% endif %}
   {% endif %}
 
   <!-- Open Graph (Partage WhatsApp & Facebook) -->
