@@ -163,35 +163,70 @@ def home(request):
         from collections import defaultdict
         from itertools import zip_longest
 
-        interleaved_ids = cache.get('home_interleaved_ids')
+        interleaved_ids = cache.get('home_interleaved_ids_v2')
         if interleaved_ids is None:
             all_active_meta = list(Product.objects.filter(is_active=True).values_list(
                 'id', 'category__slug', 'category__parent__slug', 'is_featured', 'created_at'
             ).order_by('-is_featured', '-created_at'))
 
-            by_family = defaultdict(list)
+            # Familles diversifiées pour que la page d'accueil mélange TOUS les univers dès les premières lignes
+            family_order = [
+                'climatiseurs',
+                'jouets_enfants',
+                'froid_frigos',
+                'meubles_maison',
+                'televiseurs',
+                'audio_enceintes',
+                'solaire_batteries',
+                'petit_electromenager',
+                'montres_coffrets',
+                'ventilateurs_air',
+                'securite_cameras',
+                'consoles_gaming',
+                'sanitaire',
+            ]
+            by_family = {k: [] for k in family_order}
+            other_families = defaultdict(list)
+
             for pid, c_slug, p_slug, is_feat, c_date in all_active_meta:
-                fam = c_slug
-                if 'clim' in c_slug or (p_slug and 'clim' in p_slug):
-                    fam = 'climatiseurs'
-                elif 'coffre' in c_slug or 'horizontal' in c_slug:
-                    fam = 'congelateurs_coffres'
-                elif 'vertical' in c_slug or 'verticaux' in c_slug:
-                    fam = 'congelateurs_verticaux'
-                elif 'vitrine' in c_slug:
-                    fam = 'vitrines'
-                elif 'tele' in c_slug or 'tv' in c_slug:
-                    fam = 'televiseurs'
-                elif 'meuble' in c_slug or 'armoire' in c_slug:
-                    fam = 'meubles_armoires'
-                by_family[fam].append(pid)
+                if c_slug == 'jouets-enfants':
+                    by_family['jouets_enfants'].append(pid)
+                elif c_slug == 'montres-connectees-coffrets':
+                    by_family['montres_coffrets'].append(pid)
+                elif c_slug == 'consoles-jeux-video':
+                    by_family['consoles_gaming'].append(pid)
+                elif 'clim' in c_slug or (p_slug and 'clim' in p_slug):
+                    by_family['climatiseurs'].append(pid)
+                elif c_slug in ('ventilateurs', 'refroidisseur'):
+                    by_family['ventilateurs_air'].append(pid)
+                elif c_slug in ('refrigerateurs-combines', 'congelateurs-horizontaux', 'fontaine-distributeur-eau'):
+                    by_family['froid_frigos'].append(pid)
+                elif c_slug in ('petit-electromenager', 'cuisinieres-cuisson', 'lave-linge-seche-linge', 'stabilisateur'):
+                    by_family['petit_electromenager'].append(pid)
+                elif 'tele' in c_slug or 'tv' in c_slug or p_slug == 'televiseurs':
+                    by_family['televiseurs'].append(pid)
+                elif p_slug == 'audio-enceintes-bluetooth' or c_slug == 'audio-enceintes-bluetooth':
+                    by_family['audio_enceintes'].append(pid)
+                elif c_slug == 'energie-solaire-batteries':
+                    by_family['solaire_batteries'].append(pid)
+                elif c_slug in ('cameras-videosurveillance', 'coffres-forts-haute-securite') or p_slug == 'maison-protection':
+                    by_family['securite_cameras'].append(pid)
+                elif p_slug == 'meubles-maison' or c_slug == 'meubles-maison':
+                    by_family['meubles_maison'].append(pid)
+                elif c_slug == 'sanitaire-chauffe-eau':
+                    by_family['sanitaire'].append(pid)
+                else:
+                    other_families[c_slug].append(pid)
+
+            all_buckets = [by_family[k] for k in family_order if by_family[k]]
+            all_buckets.extend(other_families.values())
 
             interleaved_ids = []
-            for pids in zip_longest(*by_family.values()):
+            for pids in zip_longest(*all_buckets):
                 for pid in pids:
                     if pid is not None:
                         interleaved_ids.append(pid)
-            cache.set('home_interleaved_ids', interleaved_ids, 600)
+            cache.set('home_interleaved_ids_v2', interleaved_ids, 600)
 
         if interleaved_ids:
             capped_ids = interleaved_ids[:40]
@@ -218,13 +253,14 @@ def home(request):
         })
 
     # Sections d'accueil mises en cache 10 min (élimine ~15 requêtes SQL par visiteur)
-    cached_sections = cache.get('home_cached_sections_v4')
+    cached_sections = cache.get('home_cached_sections_v5')
     if cached_sections is None:
         # Hero multi-univers : garantit que nos univers les plus recherchés à Bamako
-        # (Climatiseurs, Humidificateurs/Ventilateurs, Réfrigérateurs/Congélateurs, Smart TV, Meubles Luxe, Sécurité/Solaire)
+        # (Climatiseurs, Jouets & Enfants, Ventilateurs, Frigos, Smart TV, Meubles Luxe, Sécurité/Solaire)
         # sont TOUJOURS mis en avant dès le premier écran.
         hero_universes = [
             ('climatiseurs', 'Climatisation'),
+            ('jouets-enfants', 'Jouets & Enfants'),
             ('ventilateurs', 'Humidificateurs & Air'),
             ('refrigerateurs-combines', 'Froid & Frigos'),
             ('smart-tv-grands-ecrans', 'Smart TV 4K'),
@@ -307,6 +343,22 @@ def home(request):
                 'badge': 'Protection Pro',
                 'accent': 'from-slate-500/15 to-zinc-500/5 border-slate-300/80',
                 'badge_cls': 'bg-slate-900 text-amber-400',
+            },
+            {
+                'slug': 'jouets-enfants',
+                'title': 'Jouets & Enfants',
+                'tagline': 'Drones, voitures RC, chiens robots & éveil bébé',
+                'badge': 'Nouveau Rayon',
+                'accent': 'from-rose-500/15 to-pink-500/5 border-rose-200/80',
+                'badge_cls': 'bg-rose-600 text-white',
+            },
+            {
+                'slug': 'montres-connectees-coffrets',
+                'title': 'Montres & Coffrets Cadeaux',
+                'tagline': 'Smartwatch Ultra, coffrets 3-en-1 & écouteurs',
+                'badge': 'Idées Cadeaux',
+                'accent': 'from-orange-500/15 to-amber-500/5 border-orange-200/80',
+                'badge_cls': 'bg-orange-600 text-white',
             },
         ]
         spotlight_universes = []
@@ -459,7 +511,7 @@ def home(request):
             'brands': brands,
             'total_active_products': total_active_products,
         }
-        cache.set('home_cached_sections_v4', cached_sections, 600)
+        cache.set('home_cached_sections_v5', cached_sections, 600)
 
     hero_products = cached_sections['hero_products']
     spotlight_universes = cached_sections['spotlight_universes']

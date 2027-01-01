@@ -746,6 +746,16 @@
           :class="tab === 'nouveautes' ? 'bg-[#0d0e12] text-amber-400 shadow-xs' : 'bg-white text-slate-700 border border-slate-200/80 hover:border-amber-300'"
         >Nouveautés</button>
 
+        <button
+          type="button"
+          @click="tab = 'jouets-enfants'"
+          hx-get="{% url 'shop:home' %}?tab=jouets-enfants"
+          hx-target="#home-feed-wrapper"
+          hx-swap="innerHTML"
+          class="px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap shrink-0 transition cursor-pointer"
+          :class="tab === 'jouets-enfants' ? 'bg-rose-600 text-white shadow-xs' : 'bg-rose-50 text-rose-700 border border-rose-200/90 hover:border-rose-400'"
+        >Jouets &amp; Enfants</button>
+
         {% for cat in root_categories %}
         <button
           type="button"
@@ -809,7 +819,7 @@
       </a>
     </div>
 
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
       {% for u in spotlight_universes %}
       <a href="{{ u.url }}" class="group relative rounded-2xl bg-gradient-to-br {{ u.accent }} border p-2.5 sm:p-3 flex flex-col justify-between hover:shadow-md hover:-translate-y-0.5 transition duration-200">
         <div>
